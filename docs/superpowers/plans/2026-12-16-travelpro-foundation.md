@@ -78,7 +78,7 @@ tests/
 ### Task 1: Project Scaffold & Health Check
 
 **Files:**
-- Create: `package.json`, `tsconfig.json`, `next.config.ts`, `tailwind.config.ts`, `postcss.config.js`
+- Create: `package.json`, `tsconfig.json`, `next.config.mjs`, `tailwind.config.ts`, `postcss.config.js`
 - Create: `src/app/layout.tsx`, `src/app/globals.css`
 - Create: `src/app/api/health/route.ts`
 - Create: `vitest.config.ts`, `.env.example`, `README.md`
