@@ -603,7 +603,7 @@ git commit -m "feat: add staff/admin-provisioned invite endpoint"
 
 **Files:**
 - Create: `prisma/seed.ts`
-- Modify: `package.json` (add `prisma.seed` config)
+- Modify: `package.json` (add `prisma.seed` config), `README.md` (document the fixed demo password)
 - Test: `tests/integration/seed.test.ts`
 
 **Interfaces:**
