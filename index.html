@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TravelPro — Full Multi-Page Travel CRM UI/UX</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-modal { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    /* Boarding Pass Cutout Effect */
+    .ticket-cutout { position: relative; }
+    .ticket-cutout::before, .ticket-cutout::after {
+      content: ''; position: absolute; top: 50%; width: 20px; height: 20px;
+      background: #f8fafc; border-radius: 50%; transform: translateY(-50%);
+    }
+    .ticket-cutout::before { left: -10px; border-right: 1px solid #e2e8f0; }
+    .ticket-cutout::after { right: -10px; border-left: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden grid md:grid-cols-2 fade-in">
+      <!-- Left Hero -->
+      <div class="hidden md:flex flex-col justify-between p-10 bg-gradient-to-br from-sky-600 to-teal-600 text-white">
+        <div>
+          <div class="flex items-center gap-2.5 text-xl font-bold tracking-tight">
+            <div class="p-2 bg-white/20 rounded-xl"><i data-lucide="compass" class="w-6 h-6"></i></div>
+            TravelPro CRM
+          </div>
+          <h1 class="mt-10 text-3xl font-extrabold leading-tight">Every trip, traveler & concierge in perfect sync.</h1>
+          <p class="mt-3 text-sky-100 text-sm leading-relaxed">
+            Explore all 13 interactive screens across Admin, Staff, and Customer portals — complete with live itineraries, manager assignments, and digital travel wallets.
+          </p>
+        </div>
+        <div class="bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/20 space-y-2">
+          <div class="flex items-center justify-between text-xs text-sky-100">
+            <span>Live Operations Pulse</span>
+            <span class="flex items-center gap-1.5 text-emerald-300 font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online</span>
+          </div>
+          <p class="text-sm font-semibold">3 Active Trips • 4 Staff Concierges • 98% On-Time</p>
+        </div>
+      </div>
+
+      <!-- Right Form -->
+      <div class="p-8 md:p-10 flex flex-col justify-center">
+        <h2 class="text-2xl font-bold text-slate-900">Sign in to TravelPro</h2>
+        <p class="text-sm text-slate-500 mt-1">Choose a portal role to test its complete experience</p>
+
+        <div class="grid grid-cols-3 gap-2 p-1.5 bg-slate-100 rounded-2xl mt-6">
+          <button type="button" onclick="selectLoginRole('admin')" id="tab-admin" class="role-tab py-2.5 text-xs font-bold rounded-xl transition bg-white text-sky-700 shadow-sm">Admin</button>
+          <button type="button" onclick="selectLoginRole('staff')" id="tab-staff" class="role-tab py-2.5 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900">Staff / Agent</button>
+          <button type="button" onclick="selectLoginRole('customer')" id="tab-customer" class="role-tab py-2.5 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900">Customer</button>
+        </div>
+
+        <form onsubmit="handleLogin(event)" class="mt-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Address</label>
+            <input id="login-email" type="email" value="admin@travelpro.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+            <input type="password" value="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" required />
+          </div>
+          <button type="submit" class="w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-sky-600/20 transition flex items-center justify-center gap-2">
+            <span>Enter Portal</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex">
+    
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-backdrop" onclick="toggleMobileMenu()" class="hidden fixed inset-0 bg-slate-900/50 z-30 lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-5">
+      <div>
+        <div class="flex items-center justify-between px-2 mb-8">
+          <div class="flex items-center gap-2.5">
+            <div class="p-2 bg-sky-600 text-white rounded-xl"><i data-lucide="compass" class="w-5 h-5"></i></div>
+            <div>
+              <span class="font-extrabold text-slate-900 block leading-none">TravelPro</span>
+              <span id="sidebar-role-badge" class="text-[10px] font-bold text-sky-600 uppercase tracking-wider">Admin Portal</span>
+            </div>
+          </div>
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <nav id="sidebar-nav" class="space-y-1.5"></nav>
+      </div>
+
+      <!-- User Footer -->
+      <div class="pt-4 border-t border-slate-100">
+        <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+          <img id="current-user-avatar" src="" class="w-9 h-9 rounded-full object-cover" />
+          <div class="flex-1 min-w-0">
+            <p id="current-user-name" class="text-xs font-bold text-slate-900 truncate"></p>
+            <p id="current-user-title" class="text-[11px] text-slate-500 truncate"></p>
+          </div>
+          <button onclick="logout()" title="Logout" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-600">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <h1 id="page-title" class="text-base lg:text-lg font-extrabold text-slate-900 truncate">Dashboard</h1>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Global Search -->
+          <div class="hidden md:flex items-center bg-slate-100 px-3.5 py-2 rounded-xl w-60">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 mr-2"></i>
+            <input id="global-search" oninput="handleSearch(this.value)" type="text" placeholder="Search bookings, customers..." class="bg-transparent text-xs w-full focus:outline-none text-slate-700" />
+          </div>
+
+          <!-- Quick Portal Switcher -->
+          <select onchange="switchRole(this.value)" id="quick-role-select" class="text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 rounded-xl px-3 py-2 focus:outline-none cursor-pointer">
+            <option value="admin">Portal: Admin</option>
+            <option value="staff">Portal: Staff (Elena)</option>
+            <option value="customer">Portal: Customer (Sarah)</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main id="main-workspace" class="p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-6 fade-in"></main>
+    </div>
+  </div>
+
+  <!-- ==================== 3. MODAL: BOOKING INSPECTOR & MANAGER REASSIGN ==================== -->
+  <div id="booking-modal" class="hidden fixed inset-0 z-50 glass-modal flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden fade-in max-h-[90vh] flex flex-col">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-3">
+          <img id="modal-avatar" src="" class="w-12 h-12 rounded-2xl object-cover shadow-sm" />
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="modal-customer-name" class="text-lg font-bold text-slate-900"></h3>
+              <span id="modal-status-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full"></span>
+            </div>
+            <p id="modal-booking-meta" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+        <button onclick="closeBookingModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto grid md:grid-cols-5 gap-6">
+        <div class="md:col-span-2 space-y-4">
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Customer Details</h4>
+            <div class="text-xs space-y-2 text-slate-700">
+              <p class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i> <span id="modal-email"></span></p>
+              <p class="flex items-center gap-2"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> <span id="modal-phone"></span></p>
+              <p class="flex items-center gap-2"><i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i> <span id="modal-guests"></span></p>
+              <p class="flex items-center gap-2"><i data-lucide="credit-card" class="w-3.5 h-3.5 text-slate-400"></i> <span id="modal-payment" class="font-bold text-emerald-700"></span></p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-sky-200 bg-sky-50/50 space-y-3">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Assigned Trip Manager</h4>
+            <div class="flex items-center gap-3">
+              <img id="modal-manager-avatar" src="" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm" />
+              <div>
+                <p id="modal-manager-name" class="text-sm font-bold text-slate-900"></p>
+                <p id="modal-manager-role" class="text-[11px] text-slate-500"></p>
+              </div>
+            </div>
+            <!-- Admin Only Reassign Control -->
+            <div id="modal-reassign-box" class="pt-2 border-t border-sky-200/70">
+              <label class="block text-[10px] font-bold uppercase text-sky-700 mb-1">Reassign Manager (Admin)</label>
+              <select id="modal-reassign-select" onchange="reassignManager(this.value)" class="w-full text-xs font-semibold bg-white border border-sky-200 rounded-xl px-2.5 py-2 focus:outline-none">
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-3">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live Ongoing Schedule</h4>
+            <span id="modal-dates" class="text-xs font-bold text-sky-600"></span>
+          </div>
+          <div id="modal-timeline" class="space-y-4 border-l-2 border-slate-200 ml-3 pl-5"></div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+        <span class="text-xs text-slate-400">Real-time CRM Sync Active</span>
+        <button onclick="closeBookingModal()" class="px-4 py-2 text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 rounded-xl transition">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. MODAL: CREATE NEW BOOKING ==================== -->
+  <div id="new-booking-modal" class="hidden fixed inset-0 z-50 glass-modal flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden fade-in">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Create New Customer Booking</h3>
+        <button onclick="closeNewBookingModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveNewBooking(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name</label>
+            <input id="nb-name" type="text" placeholder="e.g. Liam Carter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+            <input id="nb-email" type="email" placeholder="liam@mail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none" required />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Destination</label>
+            <input id="nb-dest" type="text" placeholder="e.g. Santorini, Greece" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dates</label>
+            <input id="nb-dates" type="text" placeholder="e.g. Jun 02 – Jun 09" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none" required />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Package Price ($)</label>
+            <input id="nb-price" type="number" value="5400" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Assign Trip Manager</label>
+            <select id="nb-manager" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 outline-none"></select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeNewBookingModal()" class="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-md">Confirm & Create Trip</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT STATE & ALL 13 PAGES ==================== -->
+  <script>
+    // --- APPLICATION STATE ---
+    const state = {
+      role: 'admin',
+      page: 'overview',
+      search: '',
+      activeBookingModalId: null,
+      activeChatId: 'WF-8924',
+      selectedItineraryDay: 3,
+      tripFilter: 'All'
+    };
+
+    // --- STAFF / TRIP MANAGERS DATA ---
+    const staffMembers = [
+      { id: 's1', name: "Elena Rostova", role: "Senior Travel Concierge", region: "Asia-Pacific", avatar: "https://i.pravatar.cc/100?img=47", status: "Online", rating: 4.9, phone: "+1 (415) 555-0192", email: "elena@travelpro.com", capacity: 5 },
+      { id: 's2', name: "David Chen", role: "Europe Operations Lead", region: "Europe & Alps", avatar: "https://i.pravatar.cc/100?img=68", status: "Online", rating: 4.8, phone: "+44 20 7946 0912", email: "david@travelpro.com", capacity: 5 },
+      { id: 's3', name: "Sophia Al-Mansoor", role: "Luxury Resort Specialist", region: "Middle East & Maldives", avatar: "https://i.pravatar.cc/100?img=44", status: "In Call", rating: 5.0, phone: "+971 50 555 8312", email: "sophia@travelpro.com", capacity: 4 },
+      { id: 's4', name: "Carlos Mendez", role: "Adventure & Safari Guide", region: "Americas & Africa", avatar: "https://i.pravatar.cc/100?img=53", status: "Away", rating: 4.7, phone: "+1 (305) 555-0144", email: "carlos@travelpro.com", capacity: 5 }
+    ];
+
+    // --- BOOKINGS & ONGOING TRIPS DATA ---
+    const bookings = [
+      {
+        id: "WF-8924",
+        customer: "Sarah Jenkins",
+        avatar: "https://i.pravatar.cc/100?img=5",
+        email: "sarah.jenkins@mail.com",
+        phone: "+1 (415) 890-2341",
+        guests: "2 Adults (Honeymoon)",
+        destination: "Bali, Indonesia",
+        package: "Ubud & Seminyak Luxury Escape",
+        dates: "May 12 – May 19",
+        status: "In Progress",
+        statusColor: "bg-emerald-100 text-emerald-700",
+        currentStep: "Day 3: Transfer to Hanging Gardens Ubud",
+        progress: 55,
+        price: 4850,
+        payment: "$4,850 • Paid in Full",
+        managerId: "s1",
+        schedule: [
+          { dayNum: 1, day: "Day 1 • May 12", title: "Flight Arrival & VIP Airport Transfer", time: "11:30 AM", location: "Ngurah Rai Int'l Airport", notes: "Private Mercedes Vito with cold towels & floral welcome.", state: "done" },
+          { dayNum: 2, day: "Day 2 • May 13", title: "Uluwatu Temple & Sunset Cliff Dinner", time: "04:30 PM", location: "Uluwatu Cliffside", notes: "Front-row Kecak dance seats + reserved seafood table.", state: "done" },
+          { dayNum: 3, day: "Day 3 • Today", title: "Private Transfer to Hanging Gardens Ubud", time: "02:00 PM", location: "Payangan, Ubud", notes: "Driver Putu (Plate DK 1892) en route. Private infinity pool villa ready.", state: "active" },
+          { dayNum: 4, day: "Day 4 • May 15", title: "Private Nusa Penida Yacht Excursion", time: "08:00 AM", location: "Sanur Marina Pier 2", notes: "Snorkeling gear & gourmet lunch onboard included.", state: "upcoming" }
+        ]
+      },
+      {
+        id: "WF-8931",
+        customer: "Marcus Vance",
+        avatar: "https://i.pravatar.cc/100?img=12",
+        email: "m.vance@corp.io",
+        phone: "+44 7700 900077",
+        guests: "4 Adults (Family)",
+        destination: "Swiss Alps, Switzerland",
+        package: "Glacier Express & Zermatt",
+        dates: "May 14 – May 21",
+        status: "Boarding Soon",
+        statusColor: "bg-amber-100 text-amber-700",
+        currentStep: "Day 1: Zurich Airport Pickup Pending",
+        progress: 15,
+        price: 9200,
+        payment: "$9,200 • Paid in Full",
+        managerId: "s2",
+        schedule: [
+          { dayNum: 1, day: "Day 1 • Today", title: "Swiss Air LX14 Arrival (Zurich)", time: "01:40 PM", location: "Zurich Airport Terminal 2", notes: "Chauffeur waiting at Gate B with Vance signboard.", state: "active" },
+          { dayNum: 2, day: "Day 2 • May 15", title: "First-Class Glacier Express Train", time: "09:15 AM", location: "Chur Station Platform 4", notes: "Excellence Class panoramic window seats 11–14.", state: "upcoming" },
+          { dayNum: 3, day: "Day 3 • May 16", title: "Matterhorn Helicopter Sightseeing", time: "11:00 AM", location: "Air Zermatt Heliport", notes: "Weather check confirmed clear skies.", state: "upcoming" }
+        ]
+      },
+      {
+        id: "WF-8940",
+        customer: "Priya & Rohan Patel",
+        avatar: "https://i.pravatar.cc/100?img=32",
+        email: "priya.patel@gmail.com",
+        phone: "+91 98201 44510",
+        guests: "2 Adults, 1 Child",
+        destination: "Kyoto & Tokyo, Japan",
+        package: "Cultural Heritage & Bullet Train",
+        dates: "May 10 – May 18",
+        status: "In Progress",
+        statusColor: "bg-emerald-100 text-emerald-700",
+        currentStep: "Day 5: Shinkansen Nozomi to Kyoto",
+        progress: 75,
+        price: 6400,
+        payment: "$6,400 • Paid in Full",
+        managerId: "s1",
+        schedule: [
+          { dayNum: 1, day: "Day 1–4", title: "Tokyo Shibuya & TeamLab Planets", time: "Completed", location: "Tokyo", notes: "All transfers and private guide completed.", state: "done" },
+          { dayNum: 2, day: "Day 5 • Today", title: "Nozomi Bullet Train to Kyoto", time: "10:30 AM", location: "Tokyo Station Track 16", notes: "Green Car Seats 4A–4C. Luggage forwarded to Ryokan.", state: "active" },
+          { dayNum: 3, day: "Day 6 • May 16", title: "Arashiyama Bamboo Grove Private Guide", time: "07:30 AM", location: "Arashiyama", notes: "Early access tour to avoid crowds.", state: "upcoming" }
+        ]
+      },
+      {
+        id: "WF-8952",
+        customer: "Daniel & Chloe Kim",
+        avatar: "https://i.pravatar.cc/100?img=25",
+        email: "daniel.kim@design.co",
+        phone: "+1 (212) 555-0188",
+        guests: "2 Adults",
+        destination: "Maldives",
+        package: "Overwater Pool Villa Retreat",
+        dates: "May 20 – May 26",
+        status: "Upcoming",
+        statusColor: "bg-sky-100 text-sky-700",
+        currentStep: "Pre-departure Seaplane Confirmed",
+        progress: 5,
+        price: 11500,
+        payment: "$11,500 • Paid in Full",
+        managerId: "s3",
+        schedule: [
+          { dayNum: 1, day: "Day 1 • May 20", title: "Malé Airport VIP Lounge & Seaplane", time: "09:00 AM", location: "Velana Int'l Airport", notes: "35-min scenic seaplane flight to resort.", state: "upcoming" }
+        ]
+      }
+    ];
+
+    // --- STAFF CHECKPOINTS DATA ---
+    const checkpoints = [
+      { id: 'c1', time: '09:30 AM', tripId: 'WF-8940', customer: 'Priya & Rohan Patel', task: 'Confirm luggage forwarding from Tokyo Hotel to Kyoto Ryokan', done: true },
+      { id: 'c2', time: '10:30 AM', tripId: 'WF-8940', customer: 'Priya & Rohan Patel', task: 'Verify Shinkansen Green Car boarding at Tokyo Station', done: true },
+      { id: 'c3', time: '02:00 PM', tripId: 'WF-8924', customer: 'Sarah Jenkins', task: 'Confirm driver Putu arrived for Ubud Villa transfer', done: false },
+      { id: 'c4', time: '04:00 PM', tripId: 'WF-8924', customer: 'Sarah Jenkins', task: 'Send Nusa Penida Yacht boarding pass & weather update', done: false }
+    ];
+
+    // --- CHAT MESSAGES DATA ---
+    const chats = {
+      'WF-8924': [
+        { sender: 'customer', text: 'Hi Elena! We just checked out of Seminyak. Is our driver on the way?', time: '01:42 PM' },
+        { sender: 'staff', text: 'Hi Sarah! Yes, Putu is 5 minutes away in a black Mercedes Vito (Plate DK 1892). Cold water and Wi-Fi are ready inside!', time: '01:44 PM' },
+        { sender: 'customer', text: 'Amazing, thank you so much! Also can we push tomorrow’s yacht pickup to 8:30 AM?', time: '01:46 PM' }
+      ],
+      'WF-8940': [
+        { sender: 'customer', text: 'We are on the Shinkansen! Such a smooth ride. Did our bags reach Kyoto?', time: '11:10 AM' },
+        { sender: 'staff', text: 'Glad you are enjoying it, Priya! Yes, Kyoto Ryokan just confirmed your 3 suitcases have arrived in your suite.', time: '11:14 AM' }
+      ]
+    };
+
+    // --- NAVIGATION CONFIG PER ROLE ---
+    const navConfig = {
+      admin: {
+        badge: 'Admin Portal',
+        user: { name: 'Alex Morgan', title: 'Super Admin', avatar: 'https://i.pravatar.cc/100?img=11' },
+        pages: [
+          { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+          { id: 'trips', label: 'All Ongoing Trips', icon: 'map' },
+          { id: 'customers', label: 'Customers & Bookings', icon: 'users' },
+          { id: 'staff', label: 'Trip Managers (Staff)', icon: 'user-check' },
+          { id: 'reports', label: 'Revenue & Reports', icon: 'bar-chart-3' }
+        ]
+      },
+      staff: {
+        badge: 'Staff / Agent Portal',
+        user: { name: 'Elena Rostova', title: 'Senior Travel Concierge', avatar: 'https://i.pravatar.cc/100?img=47' },
+        pages: [
+          { id: 'my-trips', label: 'My Assigned Trips', icon: 'briefcase' },
+          { id: 'checkpoints', label: "Today's Checkpoints", icon: 'calendar-check' },
+          { id: 'inbox', label: 'Customer Inbox', icon: 'message-square' },
+          { id: 'vouchers', label: 'Vouchers & Tickets', icon: 'file-text' }
+        ]
+      },
+      customer: {
+        badge: 'Traveler Portal',
+        user: { name: 'Sarah Jenkins', title: 'VIP Traveler', avatar: 'https://i.pravatar.cc/100?img=5' },
+        pages: [
+          { id: 'my-trip', label: 'My Active Trip', icon: 'plane' },
+          { id: 'itinerary', label: 'Daily Itinerary', icon: 'calendar-days' },
+          { id: 'wallet', label: 'Tickets & Vouchers', icon: 'ticket' },
+          { id: 'manager', label: 'My Trip Manager', icon: 'headphones' }
+        ]
+      }
+    };
+
+    // --- HELPERS ---
+    const getManager = (id) => staffMembers.find(s => s.id === id) || staffMembers[0];
+
+    function selectLoginRole(role) {
+      state.role = role;
+      document.querySelectorAll('.role-tab').forEach(btn => btn.className = "role-tab py-2.5 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900");
+      document.getElementById(`tab-${role}`).className = "role-tab py-2.5 text-xs font-bold rounded-xl transition bg-white text-sky-700 shadow-sm";
+      document.getElementById('login-email').value = role === 'admin' ? 'admin@travelpro.com' : role === 'staff' ? 'elena@travelpro.com' : 'sarah.jenkins@mail.com';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      switchRole(state.role);
+    }
+
+    function logout() {
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function switchRole(role) {
+      state.role = role;
+      state.page = navConfig[role].pages[0].id;
+      document.getElementById('quick-role-select').value = role;
+      renderApp();
+    }
+
+    function navigateTo(pageId) {
+      state.page = pageId;
+      // Close mobile sidebar if open
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.add('hidden');
+      renderApp();
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.toggle('hidden');
+    }
+
+    function handleSearch(val) {
+      state.search = val.toLowerCase();
+      renderApp();
+    }
+
+    // --- MASTER RENDERER ---
+    function renderApp() {
+      const cfg = navConfig[state.role];
+      document.getElementById('sidebar-role-badge').textContent = cfg.badge;
+      document.getElementById('current-user-name').textContent = cfg.user.name;
+      document.getElementById('current-user-title').textContent = cfg.user.title;
+      document.getElementById('current-user-avatar').src = cfg.user.avatar;
+
+      // Render Sidebar Nav
+      document.getElementById('sidebar-nav').innerHTML = cfg.pages.map(p => `
+        <button onclick="navigateTo('${p.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${state.page === p.id ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}">
+          <i data-lucide="${p.icon}" class="w-4 h-4"></i>
+          <span>${p.label}</span>
+        </button>
+      `).join('');
+
+      const activePageObj = cfg.pages.find(p => p.id === state.page) || cfg.pages[0];
+      document.getElementById('page-title').textContent = activePageObj.label;
+
+      const ws = document.getElementById('main-workspace');
+      // Route to Page Renderer
+      if (state.role === 'admin') {
+        if (state.page === 'overview') ws.innerHTML = renderAdminOverview();
+        else if (state.page === 'trips') ws.innerHTML = renderAdminTrips();
+        else if (state.page === 'customers') ws.innerHTML = renderAdminCustomers();
+        else if (state.page === 'staff') ws.innerHTML = renderAdminStaff();
+        else if (state.page === 'reports') ws.innerHTML = renderAdminReports();
+      } else if (state.role === 'staff') {
+        if (state.page === 'my-trips') ws.innerHTML = renderStaffMyTrips();
+        else if (state.page === 'checkpoints') ws.innerHTML = renderStaffCheckpoints();
+        else if (state.page === 'inbox') ws.innerHTML = renderStaffInbox();
+        else if (state.page === 'vouchers') ws.innerHTML = renderStaffVouchers();
+      } else {
+        if (state.page === 'my-trip') ws.innerHTML = renderCustomerMyTrip();
+        else if (state.page === 'itinerary') ws.innerHTML = renderCustomerItinerary();
+        else if (state.page === 'wallet') ws.innerHTML = renderCustomerWallet();
+        else if (state.page === 'manager') ws.innerHTML = renderCustomerManager();
+      }
+
+      lucide.createIcons();
+    }
+
+    // ==================== SHARED UI COMPONENTS ====================
+    function kpiCard(title, value, sub, icon, style) {
+      return `
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-500">${title}</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${value}</p>
+            <p class="text-[11px] text-slate-400 mt-1">${sub}</p>
+          </div>
+          <div class="p-3 rounded-2xl ${style}"><i data-lucide="${icon}" class="w-5 h-5"></i></div>
+        </div>`;
+    }
+
+    function tripsTableHTML(list) {
+      if (!list.length) return `<div class="p-10 text-center text-xs text-slate-400">No trips match your current filter.</div>`;
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                <th class="py-3.5 px-6 font-bold">Customer & ID</th>
+                <th class="py-3.5 px-6 font-bold">Destination</th>
+                <th class="py-3.5 px-6 font-bold">Ongoing Schedule</th>
+                <th class="py-3.5 px-6 font-bold">Managed By</th>
+                <th class="py-3.5 px-6 font-bold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${list.map(b => {
+                const mgr = getManager(b.managerId);
+                return `
+                  <tr onclick="openBookingModal('${b.id}')" class="hover:bg-sky-50/40 cursor-pointer transition">
+                    <td class="py-4 px-6">
+                      <div class="flex items-center gap-3">
+                        <img src="${b.avatar}" class="w-10 h-10 rounded-full object-cover" />
+                        <div>
+                          <p class="font-bold text-slate-900 text-xs">${b.customer}</p>
+                          <p class="text-[11px] text-slate-400">#${b.id} • ${b.guests}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-4 px-6">
+                      <p class="font-bold text-slate-800 text-xs">${b.destination}</p>
+                      <p class="text-[11px] text-slate-500">${b.dates}</p>
+                    </td>
+                    <td class="py-4 px-6">
+                      <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${b.statusColor} mb-1">${b.status}</span>
+                      <p class="text-xs text-slate-600 truncate max-w-[210px]">${b.currentStep}</p>
+                      <div class="w-32 h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+                        <div class="h-full bg-sky-500 rounded-full" style="width:${b.progress}%"></div>
+                      </div>
+                    </td>
+                    <td class="py-4 px-6">
+                      <div class="flex items-center gap-2.5">
+                        <img src="${mgr.avatar}" class="w-7 h-7 rounded-full object-cover ring-2 ring-white shadow-sm" />
+                        <div>
+                          <p class="text-xs font-bold text-slate-800">${mgr.name}</p>
+                          <p class="text-[10px] text-slate-400">${mgr.role}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                      <button class="px-3 py-1.5 bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 rounded-xl text-xs font-bold transition">Inspect</button>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function filterBookings(list) {
+      return list.filter(b => {
+        const q = state.search;
+        const matchSearch = !q || b.customer.toLowerCase().includes(q) || b.destination.toLowerCase().includes(q) || b.id.toLowerCase().includes(q);
+        return matchSearch;
+      });
+    }
+
+    // ==================== ADMIN PAGES (5) ====================
+
+    // 1. Admin Overview
+    function renderAdminOverview() {
+      const totalRev = bookings.reduce((sum, b) => sum + b.price, 0);
+      const activeCount = bookings.filter(b => b.status === 'In Progress' || b.status === 'Boarding Soon').length;
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${kpiCard('Live Ongoing Trips', activeCount, 'Active travelers right now', 'plane-takeoff', 'text-sky-600 bg-sky-50')}
+          ${kpiCard('Total Bookings Value', '$' + totalRev.toLocaleString(), '+22% vs last month', 'dollar-sign', 'text-emerald-600 bg-emerald-50')}
+          ${kpiCard('Active Trip Managers', staffMembers.length + ' Staff', '100% trips covered', 'user-check', 'text-teal-600 bg-teal-50')}
+          ${kpiCard('Urgent Checkpoints', '1 Pending', 'Zurich pickup in 40m', 'bell-ring', 'text-amber-600 bg-amber-50')}
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Active Trips Snapshot</h2>
+                <p class="text-xs text-slate-500">Click any trip to view itinerary or reassign its manager</p>
+              </div>
+              <button onclick="openNewBookingModal()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> New Booking
+              </button>
+            </div>
+            ${tripsTableHTML(filterBookings(bookings).slice(0, 3))}
+            <div class="p-3 bg-slate-50 text-center border-t border-slate-100">
+              <button onclick="navigateTo('trips')" class="text-xs font-bold text-sky-600 hover:underline">View all ${bookings.length} trips →</button>
+            </div>
+          </div>
+
+          <!-- Team Workload Widget -->
+          <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Manager Workload</h2>
+              <button onclick="navigateTo('staff')" class="text-xs font-bold text-sky-600">Manage</button>
+            </div>
+            <div class="space-y-4">
+              ${staffMembers.map(s => {
+                const count = bookings.filter(b => b.managerId === s.id).length;
+                const pct = Math.min(100, Math.round((count / s.capacity) * 100));
+                return `
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2.5">
+                        <img src="${s.avatar}" class="w-8 h-8 rounded-full object-cover" />
+                        <div>
+                          <p class="text-xs font-bold text-slate-900">${s.name}</p>
+                          <p class="text-[10px] text-slate-400">${s.region}</p>
+                        </div>
+                      </div>
+                      <span class="text-xs font-bold text-slate-700">${count}/${s.capacity} trips</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-teal-500 rounded-full" style="width:${pct}%"></div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 2. Admin All Ongoing Trips
+    function renderAdminTrips() {
+      const filters = ['All', 'In Progress', 'Boarding Soon', 'Upcoming'];
+      const filtered = filterBookings(bookings).filter(b => state.tripFilter === 'All' || b.status === state.tripFilter);
+      return `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-wrap gap-2">
+              ${filters.map(f => `
+                <button onclick="state.tripFilter='${f}'; renderApp();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${state.tripFilter === f ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${f}</button>
+              `).join('')}
+            </div>
+            <button onclick="openNewBookingModal()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Trip Booking
+            </button>
+          </div>
+          ${tripsTableHTML(filtered)}
+        </div>`;
+    }
+
+    // 3. Admin Customers & Bookings Directory
+    function renderAdminCustomers() {
+      const list = filterBookings(bookings);
+      return `
+        <div class="flex items-center justify-between">
+          <p class="text-xs text-slate-500">Showing ${list.length} registered travelers and their booking profiles.</p>
+          <button onclick="openNewBookingModal()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> New Customer Booking
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          ${list.map(b => {
+            const mgr = getManager(b.managerId);
+            return `
+              <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-3">
+                      <img src="${b.avatar}" class="w-12 h-12 rounded-2xl object-cover" />
+                      <div>
+                        <h3 class="text-sm font-bold text-slate-900">${b.customer}</h3>
+                        <p class="text-[11px] text-slate-400">Booking #${b.id}</p>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${b.statusColor}">${b.status}</span>
+                  </div>
+                  <div class="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
+                    <p class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i> ${b.email}</p>
+                    <p class="flex items-center gap-2"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> ${b.phone}</p>
+                    <p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-500"></i> <span class="font-semibold text-slate-800">${b.destination}</span> (${b.dates})</p>
+                  </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <img src="${mgr.avatar}" class="w-6 h-6 rounded-full object-cover" />
+                    <span class="text-[11px] font-semibold text-slate-600">${mgr.name}</span>
+                  </div>
+                  <button onclick="openBookingModal('${b.id}')" class="text-xs font-bold text-sky-600 hover:text-sky-800">Open Profile →</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    // 4. Admin Staff / Trip Managers
+    function renderAdminStaff() {
+      return `
+        <div class="grid sm:grid-cols-2 lg:grid-cols-2 gap-5">
+          ${staffMembers.map(s => {
+            const assigned = bookings.filter(b => b.managerId === s.id);
+            return `
+              <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center gap-4">
+                    <img src="${s.avatar}" class="w-14 h-14 rounded-2xl object-cover" />
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-900">${s.name}</h3>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${s.status === 'Online' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${s.status}</span>
+                      </div>
+                      <p class="text-xs text-slate-500">${s.role} • ${s.region}</p>
+                      <p class="text-xs font-bold text-amber-500 mt-1">★ ${s.rating} Customer Rating</p>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 bg-sky-50 text-sky-700 rounded-xl text-xs font-bold">${assigned.length} Active Trips</span>
+                </div>
+
+                <div class="bg-slate-50 p-3.5 rounded-2xl space-y-2">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Currently Managing</p>
+                  ${assigned.length ? assigned.map(t => `
+                    <div onclick="openBookingModal('${t.id}')" class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200/70 cursor-pointer hover:border-sky-300 transition">
+                      <span class="text-xs font-bold text-slate-800">${t.customer} <span class="font-normal text-slate-400">• ${t.destination}</span></span>
+                      <span class="text-[10px] font-bold text-sky-600">#${t.id}</span>
+                    </div>
+                  `).join('') : `<p class="text-xs text-slate-400 italic">Available for new trip assignments</p>`}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    // 5. Admin Revenue & Reports
+    function renderAdminReports() {
+      const months = [
+        { m: 'Jan', val: 62, amt: '$62k' }, { m: 'Feb', val: 78, amt: '$78k' },
+        { m: 'Mar', val: 94, amt: '$94k' }, { m: 'Apr', val: 112, amt: '$112k' },
+        { m: 'May', val: 148, amt: '$148k' }, { m: 'Jun (Est)', val: 165, amt: '$165k' }
+      ];
+      return `
+        <div class="grid sm:grid-cols-3 gap-4">
+          ${kpiCard('YTD Revenue', '$494,000', '+28.4% YoY growth', 'wallet', 'text-emerald-600 bg-emerald-50')}
+          ${kpiCard('Average Booking Value', '$7,987', 'Luxury & Custom packages', 'sparkles', 'text-sky-600 bg-sky-50')}
+          ${kpiCard('Repeat Traveler Rate', '41%', 'High concierge retention', 'repeat', 'text-purple-600 bg-purple-50')}
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+          <!-- Bar Chart -->
+          <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Monthly Booking Revenue (2025)</h3>
+                <p class="text-xs text-slate-500">Confirmed & paid travel packages</p>
+              </div>
+              <button class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+            </div>
+            <div class="h-56 flex items-end justify-between gap-3 pt-4 px-2">
+              ${months.map(x => `
+                <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                  <span class="text-[11px] font-bold text-slate-700">${x.amt}</span>
+                  <div class="w-full max-w-[52px] bg-gradient-to-t from-sky-600 to-teal-400 rounded-t-2xl transition-all hover:opacity-85" style="height:${Math.round((x.val / 170) * 100)}%"></div>
+                  <span class="text-xs font-semibold text-slate-500">${x.m}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Top Destinations -->
+          <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">Top Performing Destinations</h3>
+            ${[
+              { name: 'Maldives Luxury Villas', share: 36, rev: '$115k' },
+              { name: 'Swiss Alps & Zermatt', share: 29, rev: '$92k' },
+              { name: 'Kyoto & Tokyo, Japan', share: 21, rev: '$64k' },
+              { name: 'Bali, Indonesia', share: 14, rev: '$48k' }
+            ].map(d => `
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-bold">
+                  <span class="text-slate-700">${d.name}</span>
+                  <span class="text-slate-900">${d.rev}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-sky-500 rounded-full" style="width:${d.share * 2.5}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ==================== STAFF / AGENT PAGES (4) ====================
+
+    // 1. Staff My Assigned Trips
+    function renderStaffMyTrips() {
+      const myTrips = filterBookings(bookings.filter(b => b.managerId === 's1'));
+      const openTasks = checkpoints.filter(c => !c.done).length;
+      return `
+        <div class="grid sm:grid-cols-3 gap-4">
+          ${kpiCard('My Assigned Trips', myTrips.length, 'Active travelers under your care', 'briefcase', 'text-sky-600 bg-sky-50')}
+          ${kpiCard('Pending Checkpoints', openTasks, 'Scheduled for today', 'clock', 'text-amber-600 bg-amber-50')}
+          ${kpiCard('Concierge Score', '4.9 ★', 'Top 5% agent this quarter', 'award', 'text-emerald-600 bg-emerald-50')}
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-6 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">Travelers Assigned to Elena Rostova</h2>
+            <p class="text-xs text-slate-500">Click any traveler to view full itinerary & contact details</p>
+          </div>
+          ${tripsTableHTML(myTrips)}
+        </div>`;
+    }
+
+    // 2. Staff Today's Checkpoints
+    function renderStaffCheckpoints() {
+      const doneCount = checkpoints.filter(c => c.done).length;
+      return `
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Daily Operational Checkpoints</h2>
+              <p class="text-xs text-slate-500">Tick off transfers, hotel check-ins, and boarding confirmations as they happen</p>
+            </div>
+            <span class="px-3.5 py-1.5 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-bold self-start">${doneCount} of ${checkpoints.length} Completed</span>
+          </div>
+
+          <div class="space-y-3">
+            ${checkpoints.map(c => `
+              <div onclick="toggleCheckpoint('${c.id}')" class="p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-4 ${c.done ? 'bg-slate-50 border-slate-200/70 opacity-75' : 'bg-white border-slate-200 hover:border-sky-300 shadow-sm'}">
+                <div class="flex items-start gap-3.5">
+                  <div class="mt-0.5 w-5 h-5 rounded-lg flex items-center justify-center border ${c.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 bg-white'}">
+                    ${c.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold ${c.done ? 'line-through text-slate-400' : 'text-slate-900'}">${c.task}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${c.customer} • Booking #${c.tripId}</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${c.done ? 'bg-slate-200 text-slate-500' : 'bg-sky-50 text-sky-700'}">${c.time}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    function toggleCheckpoint(id) {
+      const item = checkpoints.find(c => c.id === id);
+      if (item) { item.done = !item.done; renderApp(); }
+    }
+
+    // 3. Staff Customer Inbox
+    function renderStaffInbox() {
+      const myTrips = bookings.filter(b => b.managerId === 's1');
+      const activeTrip = bookings.find(b => b.id === state.activeChatId) || myTrips[0];
+      const msgs = chats[activeTrip.id] || [];
+      return `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden grid md:grid-cols-3 min-h-[520px]">
+          <!-- Conversation List -->
+          <div class="border-r border-slate-100 p-4 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 mb-3">Assigned Travelers</h3>
+            ${myTrips.map(t => `
+              <button onclick="state.activeChatId='${t.id}'; renderApp();" class="w-full text-left p-3 rounded-2xl flex items-center gap-3 transition ${activeTrip.id === t.id ? 'bg-sky-50 border border-sky-200' : 'hover:bg-slate-50'}">
+                <img src="${t.avatar}" class="w-10 h-10 rounded-full object-cover" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 truncate">${t.customer}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${t.destination}</p>
+                </div>
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Active Chat Window -->
+          <div class="md:col-span-2 flex flex-col justify-between">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+              <div class="flex items-center gap-3">
+                <img src="${activeTrip.avatar}" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="text-xs font-bold text-slate-900">${activeTrip.customer}</p>
+                  <p class="text-[11px] text-slate-500">${activeTrip.currentStep}</p>
+                </div>
+              </div>
+              <button onclick="openBookingModal('${activeTrip.id}')" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">View Trip</button>
+            </div>
+
+            <div class="p-5 space-y-3 overflow-y-auto flex-1 max-h-[360px]">
+              ${msgs.map(m => `
+                <div class="flex ${m.sender === 'staff' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[80%] p-3.5 rounded-2xl text-xs leading-relaxed ${m.sender === 'staff' ? 'bg-sky-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
+                    <p>${m.text}</p>
+                    <p class="text-[10px] mt-1 ${m.sender === 'staff' ? 'text-sky-200' : 'text-slate-400'}">${m.time}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <form onsubmit="sendChatMessage(event, '${activeTrip.id}', 'staff')" class="p-4 border-t border-slate-100 flex gap-2">
+              <input id="chat-input" type="text" placeholder="Type a message to ${activeTrip.customer}..." class="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" required />
+              <button type="submit" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Send
+              </button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    // 4. Staff Vouchers & Tickets
+    function renderStaffVouchers() {
+      const docs = [
+        { title: 'Singapore Airlines SQ938 E-Tickets', customer: 'Sarah Jenkins (#WF-8924)', type: 'Flight', status: 'Sent to Customer' },
+        { title: 'Hanging Gardens of Bali — Villa Voucher', customer: 'Sarah Jenkins (#WF-8924)', type: 'Hotel', status: 'Confirmed' },
+        { title: 'JR Shinkansen Green Car QR Passes', customer: 'Priya & Rohan Patel (#WF-8940)', type: 'Rail', status: 'Sent to Customer' },
+        { title: 'Nusa Penida Private Yacht Charter', customer: 'Sarah Jenkins (#WF-8924)', type: 'Excursion', status: 'Ready to Send' }
+      ];
+      return `
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Traveler Vouchers & Documents</h2>
+              <p class="text-xs text-slate-500">Manage tickets and confirmations synced directly to customer travel wallets</p>
+            </div>
+            <button onclick="alert('Upload dialog opened (Demo)')" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4"></i> Upload Voucher
+            </button>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            ${docs.map(d => `
+              <div class="p-4 rounded-2xl border border-slate-200 hover:border-sky-300 transition flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div class="p-3 rounded-xl bg-sky-50 text-sky-600"><i data-lucide="file-check-2" class="w-5 h-5"></i></div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-900">${d.title}</p>
+                    <p class="text-[11px] text-slate-500">${d.customer}</p>
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">${d.status}</span>
+                  </div>
+                </div>
+                <button class="p-2 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-xl"><i data-lucide="download" class="w-4 h-4"></i></button>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ==================== CUSTOMER / TRAVELER PAGES (4) ====================
+
+    // 1. Customer My Active Trip
+    function renderCustomerMyTrip() {
+      const trip = bookings[0];
+      const mgr = getManager(trip.managerId);
+      return `
+        <!-- Hero Banner -->
+        <div class="rounded-3xl bg-gradient-to-r from-sky-600 via-sky-500 to-teal-500 p-7 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <span class="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-xs font-bold">Ongoing Trip • Booking #${trip.id}</span>
+            <h2 class="text-2xl md:text-3xl font-extrabold mt-3">${trip.package}</h2>
+            <p class="text-sky-100 text-sm mt-1">${trip.destination} • ${trip.dates} • ${trip.guests}</p>
+          </div>
+          <div class="bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/25 min-w-[230px]">
+            <p class="text-[11px] uppercase tracking-wider text-sky-100 font-bold">Trip Progress</p>
+            <p class="text-lg font-extrabold mt-0.5">Day 3 of 7</p>
+            <div class="w-full h-2 bg-white/25 rounded-full mt-2 overflow-hidden">
+              <div class="h-full bg-white rounded-full" style="width:${trip.progress}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+          <!-- Happening Right Now -->
+          <div class="md:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900">Happening Today</h3>
+              <button onclick="navigateTo('itinerary')" class="text-xs font-bold text-sky-600 hover:underline">Full Itinerary →</button>
+            </div>
+            <div class="p-5 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <div class="p-3 bg-sky-600 text-white rounded-2xl"><i data-lucide="car" class="w-5 h-5"></i></div>
+                <div>
+                  <span class="text-[10px] font-bold uppercase text-sky-700">Active Now • 02:00 PM</span>
+                  <h4 class="text-sm font-bold text-slate-900 mt-0.5">Private Transfer to Hanging Gardens Ubud</h4>
+                  <p class="text-xs text-slate-600 mt-1">Driver Putu (Black Mercedes Vito • Plate DK 1892) is en route to your hotel lobby.</p>
+                </div>
+              </div>
+              <button onclick="navigateTo('wallet')" class="px-4 py-2 bg-white text-sky-700 border border-sky-200 rounded-xl text-xs font-bold hover:bg-sky-100 shrink-0">View Voucher</button>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Next Stay Check-in</p>
+                <p class="text-sm font-bold text-slate-900 mt-1">Hanging Gardens of Bali</p>
+                <p class="text-xs text-slate-500 mt-0.5">Panoramic Pool Villa • Check-in 03:00 PM</p>
+              </div>
+              <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Tomorrow's Highlight</p>
+                <p class="text-sm font-bold text-slate-900 mt-1">Nusa Penida Private Yacht</p>
+                <p class="text-xs text-slate-500 mt-0.5">Pickup at 08:00 AM • Sanur Marina</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Who is Managing Your Trip -->
+          <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600">Dedicated Concierge</span>
+              <h3 class="text-base font-bold text-slate-900 mt-1">Your Trip Manager</h3>
+              <div class="flex items-center gap-3.5 mt-4 p-3.5 bg-slate-50 rounded-2xl">
+                <img src="${mgr.avatar}" class="w-12 h-12 rounded-2xl object-cover" />
+                <div>
+                  <p class="text-sm font-bold text-slate-900">${mgr.name}</p>
+                  <p class="text-[11px] text-slate-500">${mgr.role}</p>
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 mt-0.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Available 24/7</span>
+                </div>
+              </div>
+            </div>
+            <button onclick="navigateTo('manager')" class="mt-5 w-full py-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+              <i data-lucide="message-circle" class="w-4 h-4"></i> Chat with ${mgr.name.split(' ')[0]}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    // 2. Customer Daily Itinerary
+    function renderCustomerItinerary() {
+      const trip = bookings[0];
+      const activeDay = trip.schedule.find(s => s.dayNum === state.selectedItineraryDay) || trip.schedule[0];
+      return `
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">${trip.package} — Daily Schedule</h2>
+              <p class="text-xs text-slate-500">Select any day below to inspect times, locations, and concierge notes</p>
+            </div>
+            <button onclick="openBookingModal('${trip.id}')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold self-start">Full Timeline View</button>
+          </div>
+
+          <!-- Day Pills -->
+          <div class="flex gap-2.5 overflow-x-auto pb-1">
+            ${trip.schedule.map(s => `
+              <button onclick="state.selectedItineraryDay=${s.dayNum}; renderApp();" class="px-4 py-3 rounded-2xl border text-left min-w-[135px] transition ${state.selectedItineraryDay === s.dayNum ? 'bg-sky-600 border-sky-600 text-white shadow-md' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                <p class="text-[10px] font-bold uppercase ${state.selectedItineraryDay === s.dayNum ? 'text-sky-100' : 'text-slate-400'}">${s.state === 'active' ? 'Today' : s.state}</p>
+                <p class="text-xs font-extrabold mt-0.5">${s.day}</p>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Selected Day Detail Card -->
+          <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${activeDay.state === 'done' ? 'bg-emerald-100 text-emerald-700' : activeDay.state === 'active' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'}">
+                ${activeDay.day} • ${activeDay.time}
+              </span>
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600"></i> ${activeDay.location}</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">${activeDay.title}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">${activeDay.notes}</p>
+            <div class="pt-3 border-t border-slate-200/80 flex flex-wrap gap-2">
+              <button onclick="navigateTo('manager')" class="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700">Request Time Change</button>
+              <button onclick="navigateTo('wallet')" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100">Open Booking Pass</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 3. Customer Tickets & Vouchers (Digital Wallet)
+    function renderCustomerWallet() {
+      return `
+        <div class="grid lg:grid-cols-2 gap-6">
+          <!-- Boarding Pass Style Flight Ticket -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-sky-400 font-bold">Confirmed Flight E-Ticket</p>
+                <p class="text-sm font-bold mt-0.5">Singapore Airlines • SQ 938</p>
+              </div>
+              <i data-lucide="plane" class="w-5 h-5 text-sky-400"></i>
+            </div>
+            <div class="p-6 flex items-center justify-between">
+              <div>
+                <p class="text-2xl font-extrabold text-slate-900">SIN</p>
+                <p class="text-xs text-slate-500">Singapore</p>
+              </div>
+              <div class="flex-1 mx-4 border-t-2 border-dashed border-slate-200 relative text-center">
+                <span class="text-[10px] font-bold text-sky-600 bg-white px-2 -top-2.5 relative">2h 40m • Non-stop</span>
+              </div>
+              <div class="text-right">
+                <p class="text-2xl font-extrabold text-slate-900">DPS</p>
+                <p class="text-xs text-slate-500">Denpasar, Bali</p>
+              </div>
+            </div>
+            <div class="ticket-cutout border-t border-dashed border-slate-200 p-5 bg-slate-50/70 grid grid-cols-3 gap-2 text-xs">
+              <div><p class="text-[10px] text-slate-400 font-bold">PASSENGER</p><p class="font-bold text-slate-800">S. Jenkins</p></div>
+              <div><p class="text-[10px] text-slate-400 font-bold">SEAT / CLASS</p><p class="font-bold text-slate-800">12A • Business</p></div>
+              <div><p class="text-[10px] text-slate-400 font-bold">REF CODE</p><p class="font-bold text-sky-700">SQ892K</p></div>
+            </div>
+          </div>
+
+          <!-- Hotel & Excursion Vouchers -->
+          <div class="space-y-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="p-3.5 bg-teal-50 text-teal-600 rounded-2xl"><i data-lucide="building-2" class="w-6 h-6"></i></div>
+                <div>
+                  <span class="text-[10px] font-bold uppercase text-emerald-600">Pre-Paid & Confirmed</span>
+                  <h4 class="text-sm font-bold text-slate-900">Hanging Gardens of Bali</h4>
+                  <p class="text-xs text-slate-500">May 14 – May 19 • Panoramic Pool Villa</p>
+                  <p class="text-[11px] font-bold text-slate-700 mt-1">Confirmation #HG-77412</p>
+                </div>
+              </div>
+              <button class="px-3.5 py-2 bg-slate-100 hover:bg-sky-600 hover:text-white rounded-xl text-xs font-bold transition">PDF</button>
+            </div>
+
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="p-3.5 bg-sky-50 text-sky-600 rounded-2xl"><i data-lucide="anchor" class="w-6 h-6"></i></div>
+                <div>
+                  <span class="text-[10px] font-bold uppercase text-sky-600">Private Excursion</span>
+                  <h4 class="text-sm font-bold text-slate-900">Nusa Penida Luxury Yacht Charter</h4>
+                  <p class="text-xs text-slate-500">May 15 • 08:00 AM • Sanur Marina Pier 2</p>
+                  <p class="text-[11px] font-bold text-slate-700 mt-1">Voucher #NP-2049</p>
+                </div>
+              </div>
+              <button class="px-3.5 py-2 bg-slate-100 hover:bg-sky-600 hover:text-white rounded-xl text-xs font-bold transition">PDF</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 4. Customer My Trip Manager (Direct Concierge Chat)
+    function renderCustomerManager() {
+      const trip = bookings[0];
+      const mgr = getManager(trip.managerId);
+      const msgs = chats[trip.id] || [];
+      return `
+        <div class="grid lg:grid-cols-3 gap-6">
+          <!-- Concierge Profile Card -->
+          <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div class="text-center">
+              <img src="${mgr.avatar}" class="w-20 h-20 rounded-3xl object-cover mx-auto shadow-md" />
+              <h3 class="text-lg font-extrabold text-slate-900 mt-3">${mgr.name}</h3>
+              <p class="text-xs text-slate-500">${mgr.role}</p>
+              <span class="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online & Managing Your Trip
+              </span>
+            </div>
+            <div class="space-y-2 pt-3 border-t border-slate-100 text-xs text-slate-600">
+              <p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-sky-600"></i> ${mgr.phone}</p>
+              <p class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-sky-600"></i> ${mgr.email}</p>
+              <p class="flex items-center gap-2"><i data-lucide="globe" class="w-4 h-4 text-sky-600"></i> Region: ${mgr.region}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100 text-xs">
+              <p class="font-bold text-rose-700">24/7 Emergency Hotline</p>
+              <p class="text-rose-600 mt-0.5">+1 (800) 555-TRIP (Priority Support)</p>
+            </div>
+          </div>
+
+          <!-- Live Concierge Chat -->
+          <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between min-h-[460px]">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/70 rounded-t-3xl">
+              <h4 class="text-sm font-bold text-slate-900">Direct Chat with ${mgr.name}</h4>
+              <p class="text-[11px] text-slate-500">Average response time: under 2 minutes</p>
+            </div>
+
+            <div class="p-5 space-y-3 overflow-y-auto flex-1 max-h-[320px]">
+              ${msgs.map(m => `
+                <div class="flex ${m.sender === 'customer' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[80%] p-3.5 rounded-2xl text-xs leading-relaxed ${m.sender === 'customer' ? 'bg-sky-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
+                    <p>${m.text}</p>
+                    <p class="text-[10px] mt-1 ${m.sender === 'customer' ? 'text-sky-200' : 'text-slate-400'}">${m.time}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <form onsubmit="sendChatMessage(event, '${trip.id}', 'customer')" class="p-4 border-t border-slate-100 flex gap-2">
+              <input id="chat-input" type="text" placeholder="Message ${mgr.name.split(' ')[0]} about your itinerary, transfers, or requests..." class="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" required />
+              <button type="submit" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Send
+              </button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    // --- LIVE CHAT ACTION ---
+    function sendChatMessage(e, tripId, senderRole) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      if (!chats[tripId]) chats[tripId] = [];
+      chats[tripId].push({ sender: senderRole, text, time: 'Just now' });
+      renderApp();
+    }
+
+    // ==================== MODALS LOGIC ====================
+    function openBookingModal(id) {
+      const b = bookings.find(item => item.id === id);
+      if (!b) return;
+      state.activeBookingModalId = id;
+      const mgr = getManager(b.managerId);
+
+      document.getElementById('modal-avatar').src = b.avatar;
+      document.getElementById('modal-customer-name').textContent = b.customer;
+      document.getElementById('modal-status-badge').textContent = b.status;
+      document.getElementById('modal-status-badge').className = `px-2.5 py-0.5 text-[11px] font-bold rounded-full ${b.statusColor}`;
+      document.getElementById('modal-booking-meta').textContent = `Booking #${b.id} • ${b.package}`;
+      document.getElementById('modal-email').textContent = b.email;
+      document.getElementById('modal-phone').textContent = b.phone;
+      document.getElementById('modal-guests').textContent = b.guests;
+      document.getElementById('modal-payment').textContent = b.payment;
+      document.getElementById('modal-dates').textContent = b.dates;
+
+      document.getElementById('modal-manager-avatar').src = mgr.avatar;
+      document.getElementById('modal-manager-name').textContent = mgr.name;
+      document.getElementById('modal-manager-role').textContent = mgr.role;
+
+      // Show reassign dropdown only for Admin
+      const reassignBox = document.getElementById('modal-reassign-box');
+      if (state.role === 'admin') {
+        reassignBox.classList.remove('hidden');
+        document.getElementById('modal-reassign-select').innerHTML = staffMembers.map(s =>
+          `<option value="${s.id}" ${s.id === b.managerId ? 'selected' : ''}>${s.name} (${s.region})</option>`
+        ).join('');
+      } else {
+        reassignBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-timeline').innerHTML = b.schedule.map(s => `
+        <div class="relative">
+          <span class="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full border-2 border-white ${s.state === 'done' ? 'bg-emerald-500' : s.state === 'active' ? 'bg-sky-500 ring-4 ring-sky-100' : 'bg-slate-300'}"></span>
+          <p class="text-[11px] font-bold uppercase ${s.state === 'active' ? 'text-sky-600' : 'text-slate-400'}">${s.day}</p>
+          <p class="text-xs font-bold text-slate-900 mt-0.5">${s.title}</p>
+          <p class="text-[11px] text-slate-500">${s.time} • ${s.location}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('booking-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function reassignManager(newManagerId) {
+      const b = bookings.find(item => item.id === state.activeBookingModalId);
+      if (!b) return;
+      b.managerId = newManagerId;
+      openBookingModal(b.id);
+      renderApp();
+    }
+
+    function closeBookingModal() {
+      document.getElementById('booking-modal').classList.add('hidden');
+    }
+
+    function openNewBookingModal() {
+      document.getElementById('nb-manager').innerHTML = staffMembers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('new-booking-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeNewBookingModal() {
+      document.getElementById('new-booking-modal').classList.add('hidden');
+    }
+
+    function saveNewBooking(e) {
+      e.preventDefault();
+      const priceVal = Number(document.getElementById('nb-price').value) || 5000;
+      const newTrip = {
+        id: "WF-" + Math.floor(8960 + Math.random() * 900),
+        customer: document.getElementById('nb-name').value,
+        avatar: `https://i.pravatar.cc/100?img=${Math.floor(Math.random() * 60) + 1}`,
+        email: document.getElementById('nb-email').value,
+        phone: "+1 (555) 234-8890",
+        guests: "2 Adults",
+        destination: document.getElementById('nb-dest').value,
+        package: document.getElementById('nb-dest').value + " Custom Itinerary",
+        dates: document.getElementById('nb-dates').value,
+        status: "Upcoming",
+        statusColor: "bg-sky-100 text-sky-700",
+        currentStep: "Itinerary Confirmed • Pre-Departure",
+        progress: 10,
+        price: priceVal,
+        payment: `$${priceVal.toLocaleString()} • Paid in Full`,
+        managerId: document.getElementById('nb-manager').value,
+        schedule: [
+          { dayNum: 1, day: "Day 1", title: "VIP Airport Arrival & Resort Transfer", time: "12:00 PM", location: document.getElementById('nb-dest').value, notes: "Private chauffeur assigned.", state: "upcoming" }
+        ]
+      };
+      bookings.unshift(newTrip);
+      closeNewBookingModal();
+      e.target.reset();
+      renderApp();
+    }
+
+    // Initialize icons on first load
+    lucide.createIcons();
+  </script>
+</body>
+</html>
