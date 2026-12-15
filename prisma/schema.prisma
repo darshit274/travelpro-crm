@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  admin
+  staff
+  customer
+}
+
+enum ItineraryState {
+  done
+  active
+  upcoming
+}
+
+enum DocumentType {
+  flight
+  hotel
+  excursion
+}
+
+model User {
+  id           String   @id @db.Uuid
+  name         String
+  email        String   @unique
+  role         Role
+  phone        String?
+  avatarUrl    String?  @map("avatar_url")
+  region       String?
+  status       String?
+  capacity     Int?
+  rating       Float?
+  customFields Json?    @map("custom_fields")
+  createdAt    DateTime @default(now())
+
+  bookingsAsCustomer Booking[]    @relation("CustomerBookings")
+  bookingsAsManager  Booking[]    @relation("ManagerBookings")
+  checkpoints        Checkpoint[]
+  documentsUploaded  Document[]
+  messagesSent       Message[]    @relation("SentMessages")
+  messagesReceived   Message[]    @relation("ReceivedMessages")
+
+  @@map("users")
+}
+
+model Booking {
+  id            String   @id @default(uuid()) @db.Uuid
+  bookingCode   String   @unique @map("booking_code")
+  customerId    String   @db.Uuid
+  customer      User     @relation("CustomerBookings", fields: [customerId], references: [id])
+  managerId     String?  @db.Uuid
+  manager       User?    @relation("ManagerBookings", fields: [managerId], references: [id])
+  destination   String
+  packageName   String
+  startDate     DateTime
+  endDate       DateTime
+  guests        String
+  totalPrice    Decimal  @db.Decimal(10, 2)
+  paymentStatus String
+  tripStatus    String
+  customFields  Json?
+  createdAt     DateTime @default(now())
+
+  itineraryItems ItineraryItem[]
+  checkpoints    Checkpoint[]
+  documents      Document[]
+  messages       Message[]
+  payments       Payment[]
+
+  @@map("bookings")
+}
+
+model ItineraryItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  bookingId String         @db.Uuid
+  booking   Booking        @relation(fields: [bookingId], references: [id])
+  dayNumber Int            @map("day_number")
+  dateTime  DateTime       @map("date_time")
+  title     String
+  location  String
+  notes     String?
+  state     ItineraryState
+
+  @@map("itinerary_items")
+}
+
+model Checkpoint {
+  id              String   @id @default(uuid()) @db.Uuid
+  bookingId       String   @db.Uuid
+  booking         Booking  @relation(fields: [bookingId], references: [id])
+  staffId         String   @db.Uuid
+  staff           User     @relation(fields: [staffId], references: [id])
+  scheduledTime   DateTime
+  taskDescription String
+  isCompleted     Boolean  @default(false)
+
+  @@map("checkpoints")
+}
+
+model Document {
+  id         String       @id @default(uuid()) @db.Uuid
+  bookingId  String       @db.Uuid
+  booking    Booking      @relation(fields: [bookingId], references: [id])
+  type       DocumentType
+  title      String
+  fileUrl    String       @map("file_url")
+  uploadedBy String       @db.Uuid
+  uploader   User         @relation(fields: [uploadedBy], references: [id])
+  createdAt  DateTime     @default(now())
+
+  @@map("documents")
+}
+
+model Message {
+  id          String   @id @default(uuid()) @db.Uuid
+  bookingId   String   @db.Uuid
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  senderId    String   @db.Uuid
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId  String   @db.Uuid
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  messageText String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("messages")
+}
+
+model Payment {
+  id           String    @id @default(uuid()) @db.Uuid
+  bookingId    String    @db.Uuid
+  booking      Booking   @relation(fields: [bookingId], references: [id])
+  amount       Decimal   @db.Decimal(10, 2)
+  currency     String    @default("USD")
+  gatewayTxnId String?
+  status       String
+  paidAt       DateTime?
+
+  @@map("payments")
+}
