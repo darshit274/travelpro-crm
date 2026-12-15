@@ -314,7 +314,7 @@ git commit -m "feat: add admin user-creation utility"
 ### Task 5: Row-Level Security Policies
 
 **Files:**
-- Create: `supabase/migrations/<timestamp>_rls_policies.sql` (generate the filename via `supabase migration new rls_policies`)
+- Create: `prisma/migrations/<timestamp>_rls_policies/migration.sql` (generate via `npx prisma migrate dev --create-only --name rls_policies`, then fill in its SQL)
 - Modify: `package.json` (add `test:integration` script)
 - Test: `tests/integration/rls.test.ts`
 
@@ -378,12 +378,12 @@ test("admin can read all bookings", async () => { /* ... */ });
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `supabase start` then `npx vitest run tests/integration/rls.test.ts`
+Run: `npx vitest run tests/integration/rls.test.ts`
 Expected: FAIL (migration not applied yet / policies absent)
 
 - [ ] **Step 3: Write and apply the migration**
 
-Run: `supabase migration new rls_policies`, fill in the SQL per above, then `supabase db reset` (local) to apply it.
+Run: `npx prisma migrate dev --create-only --name rls_policies` to scaffold an empty migration file, fill in the SQL per above into the generated `migration.sql`, then `npx prisma migrate dev` to apply it against the real database (same direct-connection approach Task 2 used — no local Supabase stack/Docker needed).
 
 - [ ] **Step 4: Run tests to verify they pass**
 
