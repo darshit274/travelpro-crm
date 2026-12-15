@@ -272,7 +272,7 @@ git commit -m "feat: add Supabase client factories and role helpers"
 
 **Interfaces:**
 - Consumes: `prisma` (Task 2), a service-role Supabase client created inline with `SUPABASE_SERVICE_ROLE_KEY`.
-- Produces: `createUserWithRole(params: { email: string; name: string; role: UserRole }): Promise<{ id: string }>` in `src/lib/auth/admin.ts`. Creates a Supabase Auth user via the Admin API (`auth.admin.createUser`, `app_metadata: { role: params.role }`, triggering Supabase's invite/set-password email), then creates the matching `users` row via `prisma.user.create` using the same `id`. Throws if either step fails (does not leave a half-created account — on `users` row failure, delete the just-created auth user).
+- Produces: `createUserWithRole(params: { email: string; name: string; role: UserRole; password?: string }): Promise<{ id: string }>` in `src/lib/auth/admin.ts`. Two paths, chosen by whether `password` is given: (a) **`password` provided** — `auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { role: params.role } })`, which sets a real, immediately-usable password and sends no email. Used by test/seed callers that need to sign in deterministically. (b) **`password` omitted** — `auth.admin.inviteUserByEmail(email, { data: { app_metadata: { role: params.role } } })` (or the equivalent call that sets `app_metadata` on invite), which sends Supabase's real invite/set-password email and leaves the recipient to set their own password. Used by the real staff/admin invite flow (Task 9). Either path then creates the matching `users` row via `prisma.user.create` using the same `id`. Throws if either step fails (does not leave a half-created account — on `users` row failure, delete the just-created auth user).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -283,7 +283,7 @@ import { prisma } from "@/lib/prisma";
 
 test("creates an auth user and a matching profile row with correct role metadata", async () => {
   const email = `admin-util-${Date.now()}@test.com`;
-  const { id } = await createUserWithRole({ email, name: "Test User", role: "staff" });
+  const { id } = await createUserWithRole({ email, name: "Test User", role: "staff", password: "TestPassword!23" });
   const profile = await prisma.user.findUniqueOrThrow({ where: { id } });
   expect(profile.role).toBe("staff");
   expect(profile.email).toBe(email);
@@ -357,13 +357,16 @@ import { createUserWithRole } from "@/lib/auth/admin";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { prisma } from "@/lib/prisma";
 
+const TEST_PASSWORD = "RlsTestPassword!23";
+
 test("a customer cannot read another customer's booking", async () => {
-  const a = await createUserWithRole({ email: `cust-a-${Date.now()}@test.com`, name: "A", role: "customer" });
-  const b = await createUserWithRole({ email: `cust-b-${Date.now()}@test.com`, name: "B", role: "customer" });
+  const emailA = `cust-a-${Date.now()}@test.com`;
+  const a = await createUserWithRole({ email: emailA, name: "A", role: "customer", password: TEST_PASSWORD });
+  const b = await createUserWithRole({ email: `cust-b-${Date.now()}@test.com`, name: "B", role: "customer", password: TEST_PASSWORD });
   const bookingB = await prisma.booking.create({ data: { bookingCode: `WF-${Date.now()}`, customerId: b.id, destination: "X", packageName: "Y", startDate: new Date(), endDate: new Date(), guests: "1", totalPrice: "100", paymentStatus: "Paid", tripStatus: "Upcoming" } });
 
   const client = createBrowserClient();
-  await client.auth.signInWithPassword({ /* ... sign in as user a via a set test password ... */ });
+  await client.auth.signInWithPassword({ email: emailA, password: TEST_PASSWORD });
   const { data } = await client.from("bookings").select("*").eq("id", bookingB.id);
   expect(data).toEqual([]);
 });
@@ -563,7 +566,7 @@ git commit -m "feat: add portal shell layout and role-based navigation"
 - Test: `tests/app/api/users/invite.test.ts`
 
 **Interfaces:**
-- Consumes: `getSessionRole` (Task 3), `createUserWithRole` (Task 4).
+- Consumes: `getSessionRole` (Task 3), `createUserWithRole` (Task 4) — called WITHOUT `password` (the invite-email path: `inviteUserByEmail`), since this is the real staff/admin-provisioned account flow and the recipient must set their own password via the emailed link.
 - Produces: `POST(request: Request): Promise<Response>` at `src/app/api/users/invite/route.ts`. Body: `{ email: string; name: string; role: "staff" | "customer" }`. Authorization: unauthenticated → 401; caller role `customer` → 403; caller role `staff` inviting anything other than `"customer"` → 403; caller role `staff` inviting `"customer"` → 201; caller role `admin` inviting `"staff"` or `"customer"` → 201; caller role `admin` inviting `"admin"` → 403 (admin accounts are not self-serve-created in v1).
 
 - [ ] **Step 1: Write the failing tests**
@@ -607,7 +610,7 @@ git commit -m "feat: add staff/admin-provisioned invite endpoint"
 - Test: `tests/integration/seed.test.ts`
 
 **Interfaces:**
-- Consumes: `createUserWithRole` (Task 4).
+- Consumes: `createUserWithRole` (Task 4) — called with `password: "TravelProDemo!23"` for each of the three accounts (the `password`-provided path, so each account is immediately usable with a known password — no invite email).
 - Produces: running `npx prisma db seed` creates exactly three accounts: `admin@travelpro.demo` (role `admin`, name "Alex Morgan"), `staff@travelpro.demo` (role `staff`, name "Elena Rostova"), `customer@travelpro.demo` (role `customer`, name "Sarah Jenkins"), each with a fixed demo password documented in `README.md` (`TravelProDemo!23`, flagged there as demo-only, never reused in a client deployment).
 
 - [ ] **Step 1: Write the failing test**
