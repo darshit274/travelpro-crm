@@ -27,32 +27,77 @@ function createAdminClient() {
  * `user_metadata`, which the user could edit themselves) so that
  * `getSessionRole` sees the correct, server-controlled role.
  *
- * The two writes (Auth user, then Prisma `users` row) are not a single
+ * Two paths, chosen by whether `password` is given:
+ * - `password` provided: `auth.admin.createUser` sets a real,
+ *   immediately-usable password and sends no email. Used by test/seed
+ *   callers that need to sign in deterministically.
+ * - `password` omitted: `auth.admin.inviteUserByEmail` sends Supabase's
+ *   real invite/set-password email and leaves the recipient to set their
+ *   own password. `inviteUserByEmail`'s own `data` option only writes
+ *   `user_metadata` (confirmed from `@supabase/auth-js`'s
+ *   `GoTrueAdminApi.d.ts`), so the role is applied afterward via a
+ *   separate `updateUserById({ app_metadata })` call — never via `data`.
+ *   Used by the real staff/admin invite flow (Task 9).
+ *
+ * The Auth-side write(s) and the Prisma `users` row are not a single
  * database transaction — they're two different systems — so this throws if
- * either step fails. If the `users` row insert fails after the Auth user
- * was already created, the just-created Auth user is deleted so no
- * orphaned, profile-less auth account is left behind.
+ * any step fails. If the `users` row insert fails after the Auth user was
+ * already created (or if setting `app_metadata` after an invite fails),
+ * the just-created Auth user is deleted so no orphaned, profile-less auth
+ * account is left behind.
  */
 export async function createUserWithRole(params: {
   email: string;
   name: string;
   role: UserRole;
+  password?: string;
 }): Promise<{ id: string }> {
   const supabaseAdmin = createAdminClient();
 
-  const { data, error } = await supabaseAdmin.auth.admin.createUser({
-    email: params.email,
-    email_confirm: false,
-    app_metadata: { role: params.role },
-  });
+  let authUserId: string;
 
-  if (error || !data.user) {
-    throw new Error(
-      `Failed to create auth user: ${error?.message ?? "unknown error"}`
+  if (params.password) {
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({
+      email: params.email,
+      password: params.password,
+      email_confirm: true,
+      app_metadata: { role: params.role },
+    });
+
+    if (error || !data.user) {
+      throw new Error(
+        `Failed to create auth user: ${error?.message ?? "unknown error"}`
+      );
+    }
+
+    authUserId = data.user.id;
+  } else {
+    const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+      params.email
     );
-  }
 
-  const authUserId = data.user.id;
+    if (error || !data.user) {
+      throw new Error(
+        `Failed to invite auth user: ${error?.message ?? "unknown error"}`
+      );
+    }
+
+    authUserId = data.user.id;
+
+    // inviteUserByEmail's `data` option only sets user_metadata, so the
+    // role must be set separately on app_metadata.
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+      authUserId,
+      { app_metadata: { role: params.role } }
+    );
+
+    if (updateError) {
+      await supabaseAdmin.auth.admin.deleteUser(authUserId);
+      throw new Error(
+        `Failed to set role metadata on invited user: ${updateError.message}`
+      );
+    }
+  }
 
   try {
     await prisma.user.create({
