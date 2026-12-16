@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { AdminPageClient } from "@/components/admin/admin-page-client";
 import type { BookingRowData } from "@/components/admin/booking-table";
+import { toBookingRowData } from "@/lib/admin/booking-rows";
 
 const TRIP_STATUS_FILTERS = ["Upcoming", "Boarding Soon", "In Progress"] as const;
 type TripStatusFilter = (typeof TRIP_STATUS_FILTERS)[number];
@@ -11,43 +12,6 @@ function isTripStatusFilter(value: unknown): value is TripStatusFilter {
     typeof value === "string" &&
     (TRIP_STATUS_FILTERS as readonly string[]).includes(value)
   );
-}
-
-const dateRangeFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-});
-
-function formatDateRange(startDate: Date, endDate: Date): string {
-  return `${dateRangeFormatter.format(startDate)} - ${dateRangeFormatter.format(endDate)}`;
-}
-
-type BookingWithRelations = {
-  id: string;
-  bookingCode: string;
-  destination: string;
-  packageName: string;
-  startDate: Date;
-  endDate: Date;
-  tripStatus: string;
-  paymentStatus: string;
-  customer: { name: string; accountStatus: string };
-  manager: { name: string } | null;
-};
-
-function toBookingRowData(booking: BookingWithRelations): BookingRowData {
-  return {
-    id: booking.id,
-    bookingCode: booking.bookingCode,
-    customerName: booking.customer.name,
-    destination: booking.destination,
-    packageName: booking.packageName,
-    dates: formatDateRange(booking.startDate, booking.endDate),
-    managerName: booking.manager?.name ?? "Unassigned",
-    tripStatus: booking.tripStatus,
-    paymentStatus: booking.paymentStatus,
-    pendingAccountSetup: booking.customer.accountStatus === "invited",
-  };
 }
 
 /**

@@ -2,8 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { KpiCard } from "@/components/admin/kpi-card";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { TopDestinations } from "@/components/admin/top-destinations";
+import { PAID_PAYMENT_STATUSES } from "@/lib/admin/booking-status";
 
-const PAID_PAYMENT_STATUSES = ["Paid in Full", "Partially Paid"];
 const MONTH_LABELS = [
   "Jan",
   "Feb",

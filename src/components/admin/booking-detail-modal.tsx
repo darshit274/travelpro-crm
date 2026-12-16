@@ -68,17 +68,24 @@ export function BookingDetailModal(props: {
     if (!bookingId) return;
 
     setIsReassigning(true);
-    const result = await reassignBookingManager(bookingId, newManagerId);
-    setIsReassigning(false);
+    try {
+      const result = await reassignBookingManager(bookingId, newManagerId);
 
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
 
-    const refreshed = await getBookingDetail(bookingId);
-    if (!("error" in refreshed)) {
-      setDetail(refreshed);
+      const refreshed = await getBookingDetail(bookingId);
+      if (!("error" in refreshed)) {
+        setDetail(refreshed);
+      }
+    } catch {
+      // Guard against an unexpected rejection so the <select> never gets
+      // stuck disabled with no feedback.
+      setError("Something went wrong reassigning this booking. Please try again.");
+    } finally {
+      setIsReassigning(false);
     }
   }
 

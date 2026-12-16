@@ -100,33 +100,54 @@ export async function createBooking(
   } else {
     // No account with this email yet — route them through the real invite
     // flow (no `password`, so Supabase sends an invite/set-password email).
-    const invited = await createUserWithRole({
-      email: input.customerEmail,
-      name: input.customerName,
-      role: "customer",
-    });
-    customerId = invited.id;
+    // This can throw (e.g. Supabase's SMTP hourly send limit), so it's
+    // wrapped rather than left to propagate as an unhandled rejection,
+    // which would otherwise leave the New Booking modal stuck on
+    // "Creating…" forever with no error message.
+    try {
+      const invited = await createUserWithRole({
+        email: input.customerEmail,
+        name: input.customerName,
+        role: "customer",
+      });
+      customerId = invited.id;
+    } catch {
+      return {
+        error:
+          "Something went wrong inviting this customer. Try again.",
+      };
+    }
   }
 
+  // A random 5-digit bookingCode could in principle collide with an
+  // existing one (bookingCode is unique) — no retry logic here, just make
+  // sure the failure surfaces as an `{error}` instead of an unhandled
+  // exception.
   const bookingCode = "TP-" + Math.floor(10000 + Math.random() * 90000);
 
-  const created = await prisma.booking.create({
-    data: {
-      bookingCode,
-      customerId,
-      managerId: input.managerId,
-      destination: input.destination,
-      packageName: input.packageName,
-      startDate: new Date(input.startDate),
-      endDate: new Date(input.endDate),
-      guests: input.guests,
-      totalPrice: input.totalPrice,
-      tripStatus: "Upcoming",
-      paymentStatus: "Pending",
-    },
-  });
+  try {
+    const created = await prisma.booking.create({
+      data: {
+        bookingCode,
+        customerId,
+        managerId: input.managerId,
+        destination: input.destination,
+        packageName: input.packageName,
+        startDate: new Date(input.startDate),
+        endDate: new Date(input.endDate),
+        guests: input.guests,
+        totalPrice: input.totalPrice,
+        tripStatus: "Upcoming",
+        paymentStatus: "Pending",
+      },
+    });
 
-  return { bookingId: created.id };
+    return { bookingId: created.id };
+  } catch {
+    return {
+      error: "Something went wrong creating the booking. Try again.",
+    };
+  }
 }
 
 export async function reassignBookingManager(

@@ -30,26 +30,34 @@ export function NewBookingModal(props: {
 
     setError(null);
     setIsSubmitting(true);
-    const result = await createBooking({
-      customerEmail: String(formData.get("customerEmail") ?? ""),
-      customerName: String(formData.get("customerName") ?? ""),
-      destination: String(formData.get("destination") ?? ""),
-      packageName: String(formData.get("packageName") ?? ""),
-      startDate: String(formData.get("startDate") ?? ""),
-      endDate: String(formData.get("endDate") ?? ""),
-      guests: String(formData.get("guests") ?? ""),
-      totalPrice: Number(formData.get("totalPrice") ?? 0),
-      managerId: String(formData.get("managerId") ?? ""),
-    });
-    setIsSubmitting(false);
+    try {
+      const result = await createBooking({
+        customerEmail: String(formData.get("customerEmail") ?? ""),
+        customerName: String(formData.get("customerName") ?? ""),
+        destination: String(formData.get("destination") ?? ""),
+        packageName: String(formData.get("packageName") ?? ""),
+        startDate: String(formData.get("startDate") ?? ""),
+        endDate: String(formData.get("endDate") ?? ""),
+        guests: String(formData.get("guests") ?? ""),
+        totalPrice: Number(formData.get("totalPrice") ?? 0),
+        managerId: String(formData.get("managerId") ?? ""),
+      });
 
-    if ("error" in result) {
-      setError(result.error);
-      return;
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+
+      onCreated(result.bookingId);
+      onClose();
+    } catch {
+      // `createBooking` itself returns `{error}` on failure, but guard
+      // against an unexpected rejection too, so the button never gets
+      // stuck on "Creating…" with no feedback.
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    onCreated(result.bookingId);
-    onClose();
   }
 
   return (

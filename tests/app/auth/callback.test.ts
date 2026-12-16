@@ -1,8 +1,12 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 const exchangeCodeForSessionMock = vi.fn();
+const verifyOtpMock = vi.fn();
 const createServerSupabaseClientMock = vi.fn(async () => ({
-  auth: { exchangeCodeForSession: exchangeCodeForSessionMock },
+  auth: {
+    exchangeCodeForSession: exchangeCodeForSessionMock,
+    verifyOtp: verifyOtpMock,
+  },
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
@@ -46,4 +50,41 @@ test("redirects to /login when the code exchange fails", async () => {
 
   expect(res.status).toBe(302);
   expect(res.headers.get("location")).toContain("/login");
+});
+
+test("verifies a token_hash/type pair (the real invite-email shape) and redirects to /set-password", async () => {
+  verifyOtpMock.mockResolvedValue({ data: {}, error: null });
+
+  const res = await GET(makeRequest("?token_hash=abc123&type=invite"));
+
+  expect(verifyOtpMock).toHaveBeenCalledWith({
+    type: "invite",
+    token_hash: "abc123",
+  });
+  expect(exchangeCodeForSessionMock).not.toHaveBeenCalled();
+  expect(res.status).toBe(302);
+  expect(res.headers.get("location")).toContain("/set-password");
+});
+
+test("redirects to /login when verifyOtp fails", async () => {
+  verifyOtpMock.mockResolvedValue({
+    data: {},
+    error: { message: "expired or used link" },
+  });
+
+  const res = await GET(makeRequest("?token_hash=abc123&type=invite"));
+
+  expect(res.status).toBe(302);
+  expect(res.headers.get("location")).toContain("/login");
+});
+
+test("prefers token_hash over code when both are present", async () => {
+  verifyOtpMock.mockResolvedValue({ data: {}, error: null });
+
+  const res = await GET(makeRequest("?token_hash=abc123&type=invite&code=abc"));
+
+  expect(verifyOtpMock).toHaveBeenCalled();
+  expect(exchangeCodeForSessionMock).not.toHaveBeenCalled();
+  expect(res.status).toBe(302);
+  expect(res.headers.get("location")).toContain("/set-password");
 });

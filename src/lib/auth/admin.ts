@@ -110,6 +110,11 @@ export async function createUserWithRole(params: {
         email: params.email,
         role: params.role,
         accountStatus: params.password ? "active" : "invited",
+        // Staff need a populated Trip Managers card from the moment they're
+        // invited — `region`/`rating` are left `null` (unchanged) since
+        // those are genuinely unknown until the staff member sets them,
+        // but `capacity`/`status` have sensible real-invite defaults.
+        ...(params.role === "staff" ? { capacity: 5, status: "Online" } : {}),
       },
     });
   } catch (profileError) {

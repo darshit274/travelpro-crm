@@ -58,6 +58,54 @@ test("createUserWithRole sets accountStatus to invited on the email-invite path 
       email: "invitee@example.com",
       role: "staff",
       accountStatus: "invited",
+      capacity: 5,
+      status: "Online",
+    },
+  });
+});
+
+test("createUserWithRole sets capacity/status defaults for a staff invite", async () => {
+  inviteUserByEmailMock.mockResolvedValue({
+    data: { user: { id: "staff-id" } },
+    error: null,
+  });
+  updateUserByIdMock.mockResolvedValue({ error: null });
+  userCreateMock.mockResolvedValue({ id: "staff-id" });
+
+  await createUserWithRole({
+    email: "newstaff@example.com",
+    name: "New Staff",
+    role: "staff",
+  });
+
+  expect(userCreateMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({ capacity: 5, status: "Online" }),
+    })
+  );
+});
+
+test("createUserWithRole does not set capacity/status for a non-staff invite", async () => {
+  inviteUserByEmailMock.mockResolvedValue({
+    data: { user: { id: "customer-id" } },
+    error: null,
+  });
+  updateUserByIdMock.mockResolvedValue({ error: null });
+  userCreateMock.mockResolvedValue({ id: "customer-id" });
+
+  await createUserWithRole({
+    email: "newcustomer@example.com",
+    name: "New Customer",
+    role: "customer",
+  });
+
+  expect(userCreateMock).toHaveBeenCalledWith({
+    data: {
+      id: "customer-id",
+      name: "New Customer",
+      email: "newcustomer@example.com",
+      role: "customer",
+      accountStatus: "invited",
     },
   });
 });

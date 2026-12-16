@@ -99,6 +99,37 @@ test("createBooking invites a new customer and creates the booking when the emai
   expect(result).toEqual({ bookingId: "booking-1" });
 });
 
+test("createBooking returns an error instead of throwing when createUserWithRole rejects", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id ? { id: "manager-1", role: "staff" } : null
+  );
+  createUserWithRoleMock.mockRejectedValue(new Error("SMTP hourly send limit reached"));
+
+  const result = await createBooking(validInput);
+
+  expect(result).toEqual({
+    error: "Something went wrong inviting this customer. Try again.",
+  });
+  expect(prismaBookingCreateMock).not.toHaveBeenCalled();
+});
+
+test("createBooking returns an error instead of throwing when prisma.booking.create rejects", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id
+      ? { id: "manager-1", role: "staff" }
+      : { id: "existing-id", role: "customer" }
+  );
+  prismaBookingCreateMock.mockRejectedValue(new Error("duplicate booking_code"));
+
+  const result = await createBooking(validInput);
+
+  expect(result).toEqual({
+    error: "Something went wrong creating the booking. Try again.",
+  });
+});
+
 test("createBooking reuses an existing customer account without re-inviting", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>

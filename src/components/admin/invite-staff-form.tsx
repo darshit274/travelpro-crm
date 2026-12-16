@@ -24,23 +24,31 @@ export function InviteStaffForm(): JSX.Element {
     setSuccessMessage(null);
     setIsSubmitting(true);
 
-    const response = await fetch("/api/users/invite", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, name, role: "staff" }),
-    });
-    const body = (await response.json()) as { error?: string };
+    try {
+      const response = await fetch("/api/users/invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, name, role: "staff" }),
+      });
 
-    setIsSubmitting(false);
+      // A non-JSON error response (e.g. a raw 500 HTML page) would throw
+      // here and leave the button stuck — fall back to a generic message
+      // instead of letting that propagate.
+      const body: { error?: string } = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      setError(body.error ?? "Something went wrong. Please try again.");
-      return;
+      if (!response.ok) {
+        setError(body.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+
+      setSuccessMessage(`${name} has been invited.`);
+      setName("");
+      setEmail("");
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setSuccessMessage(`${name} has been invited.`);
-    setName("");
-    setEmail("");
   }
 
   return (

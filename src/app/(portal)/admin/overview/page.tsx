@@ -3,19 +3,11 @@ import { KpiCard } from "@/components/admin/kpi-card";
 import { AdminPageClient } from "@/components/admin/admin-page-client";
 import { ManagerWorkload } from "@/components/admin/manager-workload";
 import type { BookingRowData } from "@/components/admin/booking-table";
+import { toBookingRowData } from "@/lib/admin/booking-rows";
+import { PAID_PAYMENT_STATUSES } from "@/lib/admin/booking-status";
 
 const LIVE_TRIP_STATUSES = ["In Progress", "Boarding Soon"];
-const PAID_PAYMENT_STATUSES = ["Paid in Full", "Partially Paid"];
 const URGENT_CHECKPOINT_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-const dateRangeFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-});
-
-function formatDateRange(startDate: Date, endDate: Date): string {
-  return `${dateRangeFormatter.format(startDate)} - ${dateRangeFormatter.format(endDate)}`;
-}
 
 /**
  * Formats a KPI revenue total the same way the prototype does ("$224,500",
@@ -24,34 +16,6 @@ function formatDateRange(startDate: Date, endDate: Date): string {
  */
 function formatRevenue(value: unknown): string {
   return `$${Number(value ?? 0).toLocaleString("en-US")}`;
-}
-
-type BookingWithRelations = {
-  id: string;
-  bookingCode: string;
-  destination: string;
-  packageName: string;
-  startDate: Date;
-  endDate: Date;
-  tripStatus: string;
-  paymentStatus: string;
-  customer: { name: string; accountStatus: string };
-  manager: { name: string } | null;
-};
-
-function toBookingRowData(booking: BookingWithRelations): BookingRowData {
-  return {
-    id: booking.id,
-    bookingCode: booking.bookingCode,
-    customerName: booking.customer.name,
-    destination: booking.destination,
-    packageName: booking.packageName,
-    dates: formatDateRange(booking.startDate, booking.endDate),
-    managerName: booking.manager?.name ?? "Unassigned",
-    tripStatus: booking.tripStatus,
-    paymentStatus: booking.paymentStatus,
-    pendingAccountSetup: booking.customer.accountStatus === "invited",
-  };
 }
 
 /**
