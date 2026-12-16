@@ -14,6 +14,8 @@ npm run dev                  # http://localhost:3000
 
 Environment variables are documented in `.env.example`. Values are left empty there; fill them in `.env.local` (never commit that file).
 
+Supabase's invite emails (sent by `createUserWithRole`) link to `{NEXT_PUBLIC_SITE_URL}/auth/callback`. For that link to complete the code exchange instead of erroring, the Supabase project's **Auth → URL Configuration → Redirect URLs** allowlist must include `{NEXT_PUBLIC_SITE_URL}/auth/callback` (and `http://localhost:3000/auth/callback` for local development).
+
 ## Scripts
 
 | Script | Purpose |

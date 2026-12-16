@@ -48,7 +48,9 @@ test("createUserWithRole sets accountStatus to invited on the email-invite path 
   });
 
   expect(result).toEqual({ id: "invited-id" });
-  expect(inviteUserByEmailMock).toHaveBeenCalledWith("invitee@example.com");
+  expect(inviteUserByEmailMock).toHaveBeenCalledWith("invitee@example.com", {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+  });
   expect(userCreateMock).toHaveBeenCalledWith({
     data: {
       id: "invited-id",

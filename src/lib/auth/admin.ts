@@ -73,7 +73,10 @@ export async function createUserWithRole(params: {
     authUserId = data.user.id;
   } else {
     const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-      params.email
+      params.email,
+      {
+        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      }
     );
 
     if (error || !data.user) {
