@@ -34,3 +34,27 @@ RLS integration tests (added in a later task) need the Supabase CLI and Docker, 
 ## Health check
 
 `GET /api/health` returns `{ "status": "ok" }` with HTTP 200.
+
+## Demo seed data
+
+`npx prisma db seed` creates three baseline demo accounts for the public demo subdomain:
+
+| Email | Name | Role |
+| --- | --- | --- |
+| `admin@travelpro.demo` | Alex Morgan | admin |
+| `staff@travelpro.demo` | Elena Rostova | staff |
+| `customer@travelpro.demo` | Sarah Jenkins | customer |
+
+All three accounts use the fixed password `TravelProDemo!23`.
+
+**This password is for the public demo environment only.** It is intentionally
+fixed and documented here (instead of going through the normal invite-email
+flow) so that anyone can sign in to the demo. **Never reuse it, or this
+seeding approach with a hardcoded password, in a real client deployment** —
+every other account in this app is provisioned through the invite-email flow
+with no known password.
+
+The seed script (`prisma/seed.ts`) is idempotent: if an account's email
+already exists in the `users` table, that account is skipped (and logged as
+skipped) rather than erroring out or creating a duplicate. Running
+`npx prisma db seed` more than once is safe.
