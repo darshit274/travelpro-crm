@@ -1,5 +1,142 @@
-import { PortalPlaceholder } from "@/components/portal-placeholder";
+import { prisma } from "@/lib/prisma";
+import { KpiCard } from "@/components/admin/kpi-card";
+import { RevenueChart } from "@/components/admin/revenue-chart";
+import { TopDestinations } from "@/components/admin/top-destinations";
 
-export default function Page(): JSX.Element {
-  return <PortalPlaceholder title="Revenue & Reports" />;
+const PAID_PAYMENT_STATUSES = ["Paid in Full", "Partially Paid"];
+const MONTH_LABELS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const TOP_DESTINATIONS_LIMIT = 4;
+
+/**
+ * Formats a KPI revenue total the same way the Overview page does ("$224,500",
+ * no cents) — kept consistent with `overview/page.tsx`'s `formatRevenue`.
+ */
+function formatRevenue(value: number): string {
+  return `$${Math.round(value).toLocaleString("en-US")}`;
+}
+
+type RevenueBookingRow = {
+  totalPrice: unknown;
+  paymentStatus: string;
+  destination: string;
+  createdAt: Date;
+  customerId: string;
+};
+
+/**
+ * Admin "Revenue & Reports" page (async Server Component). Fetches every
+ * booking once, then derives all KPIs/breakdowns from that single result
+ * set: YTD Revenue and Average Booking Value only count bookings whose
+ * `paymentStatus` is "Paid in Full" or "Partially Paid" — the same
+ * revenue-inclusion rule the Overview page (Task 5) applies — while Repeat
+ * Traveler Rate counts distinct customers across ALL bookings regardless of
+ * payment status. Does not use `AdminPageClient`: no booking-detail/new-
+ * booking modal belongs on this page.
+ */
+export default async function Page(): Promise<JSX.Element> {
+  const bookings: RevenueBookingRow[] = await prisma.booking.findMany({
+    select: {
+      totalPrice: true,
+      paymentStatus: true,
+      destination: true,
+      createdAt: true,
+      customerId: true,
+    },
+  });
+
+  const paidBookings = bookings.filter((booking) =>
+    PAID_PAYMENT_STATUSES.includes(booking.paymentStatus)
+  );
+
+  const ytdRevenue = paidBookings.reduce((sum, booking) => sum + Number(booking.totalPrice), 0);
+  const averageBookingValue = paidBookings.length > 0 ? ytdRevenue / paidBookings.length : 0;
+
+  const bookingCountsByCustomer = new Map<string, number>();
+  for (const booking of bookings) {
+    bookingCountsByCustomer.set(
+      booking.customerId,
+      (bookingCountsByCustomer.get(booking.customerId) ?? 0) + 1
+    );
+  }
+  const distinctCustomerCount = bookingCountsByCustomer.size;
+  const repeatCustomerCount = [...bookingCountsByCustomer.values()].filter(
+    (count) => count > 1
+  ).length;
+  const repeatTravelerRate =
+    distinctCustomerCount > 0
+      ? Math.round((repeatCustomerCount / distinctCustomerCount) * 100)
+      : 0;
+
+  const destinationTotals = new Map<string, { totalValue: number; bookingCount: number }>();
+  for (const booking of paidBookings) {
+    const entry = destinationTotals.get(booking.destination) ?? {
+      totalValue: 0,
+      bookingCount: 0,
+    };
+    entry.totalValue += Number(booking.totalPrice);
+    entry.bookingCount += 1;
+    destinationTotals.set(booking.destination, entry);
+  }
+  const destinations = [...destinationTotals.entries()]
+    .map(([name, totals]) => ({ name, ...totals }))
+    .sort((a, b) => b.totalValue - a.totalValue)
+    .slice(0, TOP_DESTINATIONS_LIMIT);
+
+  const monthlyTotals = new Map<string, number>();
+  for (const booking of paidBookings) {
+    const label = MONTH_LABELS[booking.createdAt.getMonth()];
+    monthlyTotals.set(label, (monthlyTotals.get(label) ?? 0) + Number(booking.totalPrice));
+  }
+  const months = MONTH_LABELS.filter((label) => monthlyTotals.has(label)).map((label) => ({
+    label,
+    amount: monthlyTotals.get(label) ?? 0,
+  }));
+
+  return (
+    <div className="space-y-6">
+      <div className="grid sm:grid-cols-3 gap-4">
+        <KpiCard
+          title="YTD Revenue"
+          value={formatRevenue(ytdRevenue)}
+          subtitle="Across paid and partially paid bookings"
+          icon="wallet"
+          colorClassName="text-emerald-600 bg-emerald-50"
+        />
+        <KpiCard
+          title="Average Booking Value"
+          value={formatRevenue(averageBookingValue)}
+          subtitle="Luxury & custom packages"
+          icon="sparkles"
+          colorClassName="text-sky-600 bg-sky-50"
+        />
+        <KpiCard
+          title="Repeat Traveler Rate"
+          value={`${repeatTravelerRate}%`}
+          subtitle="Customers with more than one booking"
+          icon="repeat"
+          colorClassName="text-purple-600 bg-purple-50"
+        />
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <RevenueChart months={months} />
+        </div>
+        <TopDestinations destinations={destinations} />
+      </div>
+    </div>
+  );
 }
