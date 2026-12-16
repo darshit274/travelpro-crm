@@ -33,6 +33,11 @@ export async function signIn(
   const role = await getSessionRole(supabase);
 
   if (!role) {
+    // signInWithPassword succeeded (a live session cookie is now set) but
+    // the account has no valid app_metadata.role — a role-less or
+    // corrupted account. Sign out before returning the error so no
+    // authenticated-but-roleless session is left dangling.
+    await supabase.auth.signOut();
     return { error: "Invalid email or password." };
   }
 

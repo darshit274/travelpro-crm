@@ -22,6 +22,18 @@ const DEMO_ACCOUNTS: Array<{ email: string; name: string; role: UserRole }> = [
 ];
 
 async function main() {
+  if (process.env.SEED_DEMO_ACCOUNTS !== "true") {
+    console.log(
+      "Skipping demo account seeding: SEED_DEMO_ACCOUNTS is not set to " +
+        '"true". This guard exists so that `prisma migrate reset` (which ' +
+        "auto-runs this seed script) cannot silently plant the known-" +
+        "password demo accounts into a real, per-client deployment's " +
+        "database. Set SEED_DEMO_ACCOUNTS=true in the environment to run " +
+        "this seed on the intended public demo project."
+    );
+    return;
+  }
+
   for (const account of DEMO_ACCOUNTS) {
     // Idempotency: `npx prisma db seed` is a realistic thing to run more
     // than once in development, and `createUserWithRole` would otherwise

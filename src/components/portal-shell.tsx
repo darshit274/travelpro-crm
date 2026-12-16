@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "@/app/actions/sign-out";
 import { branding } from "@/config/branding";
 import type { NavPage } from "@/config/nav";
 
@@ -64,9 +65,14 @@ export function PortalShell({
                 aria-current={isActive ? "page" : undefined}
                 className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
                   isActive
-                    ? "bg-sky-50 font-medium text-sky-700"
+                    ? "font-medium"
                     : "text-gray-700 hover:bg-gray-50"
                 }`}
+                style={
+                  isActive
+                    ? { backgroundColor: `${branding.primaryColor}1a`, color: branding.primaryColor }
+                    : undefined
+                }
               >
                 <span aria-hidden="true">{page.icon}</span>
                 <span>{page.label}</span>
@@ -78,6 +84,14 @@ export function PortalShell({
         <div className="border-t border-gray-200 p-4">
           <p className="text-sm font-medium text-gray-900">{userName}</p>
           <p className="text-xs capitalize text-gray-500">{userRole}</p>
+          <form action={signOut} className="mt-3">
+            <button
+              type="submit"
+              className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Sign out
+            </button>
+          </form>
         </div>
       </aside>
 

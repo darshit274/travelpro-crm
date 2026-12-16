@@ -23,13 +23,15 @@ Environment variables are documented in `.env.example`. Values are left empty th
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint via `next lint` |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Run unit tests once with Vitest |
+| `npm test` | Run the full Vitest suite, unit and integration tests together |
+| `npm run test:unit` | Run only the unit tests (excludes `tests/integration/`) |
+| `npm run test:integration` | Run only the integration tests (RLS, live DB) |
 
 ## Testing
 
 Unit tests live under `tests/` and use Vitest. The `@/*` import alias resolves to `src/*` in both `tsconfig.json` and `vitest.config.ts`.
 
-RLS integration tests (added in a later task) need the Supabase CLI and Docker, since they run against a local Supabase stack. Install Docker Desktop and the Supabase CLI before running them.
+RLS integration tests (`tests/integration/`) connect directly to the real Supabase Postgres database via Prisma/`DATABASE_URL` — no Supabase CLI or Docker is needed. They do require a reachable Supabase project with migrations applied and the Supabase env vars in `.env.local` filled in, and they create/delete real rows, so point them at a dev/test project rather than production.
 
 ## Health check
 
@@ -37,7 +39,9 @@ RLS integration tests (added in a later task) need the Supabase CLI and Docker, 
 
 ## Demo seed data
 
-`npx prisma db seed` creates three baseline demo accounts for the public demo subdomain:
+`npx prisma db seed` creates three baseline demo accounts for the public demo subdomain, but only when `SEED_DEMO_ACCOUNTS=true` is set in the environment. This is required because `prisma migrate reset` auto-runs this seed script, and without the flag it would otherwise silently plant these known-password accounts into any cloned, per-client deployment's database. Leave `SEED_DEMO_ACCOUNTS` unset (the default in `.env.example`) everywhere except the public demo project.
+
+With the flag set, the script creates:
 
 | Email | Name | Role |
 | --- | --- | --- |

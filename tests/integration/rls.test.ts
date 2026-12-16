@@ -364,6 +364,23 @@ describe("bookings writes", () => {
     expect(after.tripStatus).toBe("Ongoing");
   });
 
+  test("staff cannot reassign a booking's customerId, even one they manage", async () => {
+    // The bookings_update RLS policy's USING/WITH CHECK only examine
+    // managerId; without a column-restricted grant, a staff member who
+    // legitimately manages bookingA could otherwise rewrite its customerId
+    // to an arbitrary other customer in the same UPDATE, handing them
+    // everything visible through it (itinerary, documents, payments,
+    // messages). The column grant on `bookings` must reject this outright.
+    const client = await signInAs(users.staff1);
+    const { error } = await client
+      .from("bookings")
+      .update({ customerId: users.custB.id })
+      .eq("id", ids.bookingA);
+    expect(error).not.toBeNull();
+    const after = await prisma.booking.findUniqueOrThrow({ where: { id: ids.bookingA } });
+    expect(after.customerId).toBe(users.custA.id);
+  });
+
   test("staff cannot update or claim a booking they do not manage", async () => {
     const client = await signInAs(users.staff1);
     // Try to claim staff2's booking by setting managerId to self.
