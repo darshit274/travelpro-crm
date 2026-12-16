@@ -16,17 +16,30 @@ import { BookingDetailModal } from "./booking-detail-modal";
  * knows nothing about any one page's layout; `children` is where a page
  * puts its own extra content (e.g. the Overview page's `ManagerWorkload`
  * widget).
+ *
+ * The booking-list presentation itself is swappable via `renderBookings`:
+ * when omitted (Overview, Trips), the default `<BookingTable>` renders
+ * exactly as before. When provided (Customers & Bookings' card grid), it's
+ * called with the same `bookings` array and the same internal
+ * `onSelectBooking` handler `BookingTable` would otherwise receive, so a
+ * page can swap in its own list markup while still sharing this
+ * component's single `BookingDetailModal`/`NewBookingModal` instances.
  */
 export function AdminPageClient(props: {
   bookings: BookingRowData[];
   managers: Array<{ id: string; name: string }>;
   newBookingButtonLabel?: string;
+  renderBookings?: (
+    bookings: BookingRowData[],
+    onSelectBooking: (bookingId: string) => void
+  ) => React.ReactNode;
   children?: React.ReactNode;
 }): JSX.Element {
   const {
     bookings,
     managers,
     newBookingButtonLabel = "New Booking",
+    renderBookings,
     children,
   } = props;
   const router = useRouter();
@@ -48,7 +61,11 @@ export function AdminPageClient(props: {
             {newBookingButtonLabel}
           </button>
         </div>
-        <BookingTable bookings={bookings} onSelectBooking={setSelectedBookingId} />
+        {renderBookings ? (
+          renderBookings(bookings, setSelectedBookingId)
+        ) : (
+          <BookingTable bookings={bookings} onSelectBooking={setSelectedBookingId} />
+        )}
       </div>
 
       {children}

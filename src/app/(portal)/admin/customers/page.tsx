@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { AdminPageClient } from "@/components/admin/admin-page-client";
-import { CustomerBookingGrid } from "@/components/admin/customer-booking-grid";
+import { CustomerBookingCard } from "@/components/admin/customer-booking-card";
 import type { BookingRowData } from "@/components/admin/booking-table";
 
 const dateRangeFormatter = new Intl.DateTimeFormat("en-US", {
@@ -44,10 +44,11 @@ function toBookingRowData(booking: BookingWithRelations): BookingRowData {
  * Admin "Customers & Bookings" page (async Server Component). Queries all
  * bookings the same way Task 6's "All Ongoing Trips" page does (no status
  * filter), plus the staff list for the `managers` prop. `AdminPageClient`
- * supplies the "New Customer Booking" button/modal and its own bookings
- * table; the page's distinctive customer-card grid (matching the
- * prototype's `renderAdminCustomers` layout) is rendered via
- * `CustomerBookingGrid`, passed as `AdminPageClient`'s `children`.
+ * supplies the "New Customer Booking" button/modal and its shared
+ * `BookingDetailModal`; this page swaps in a grid of `CustomerBookingCard`s
+ * (matching the prototype's `renderAdminCustomers` layout) in place of the
+ * default `BookingTable` via `renderBookings`, wiring each card's `onOpen`
+ * to the same `onSelectBooking` handler a table row click would use.
  */
 export default async function Page(): Promise<JSX.Element> {
   const [bookings, staff] = await Promise.all([
@@ -66,8 +67,23 @@ export default async function Page(): Promise<JSX.Element> {
       bookings={bookingRows}
       managers={managers}
       newBookingButtonLabel="New Customer Booking"
-    >
-      <CustomerBookingGrid bookings={bookingRows} managers={managers} />
-    </AdminPageClient>
+      renderBookings={(rows, onSelectBooking) =>
+        rows.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-400">
+            No customer bookings yet.
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 p-5">
+            {rows.map((booking) => (
+              <CustomerBookingCard
+                key={booking.id}
+                booking={booking}
+                onOpen={() => onSelectBooking(booking.id)}
+              />
+            ))}
+          </div>
+        )
+      }
+    />
   );
 }
