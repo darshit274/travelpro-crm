@@ -1,0 +1,199 @@
+"use server";
+
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSessionRole } from "@/lib/auth/roles";
+import { createUserWithRole } from "@/lib/auth/admin";
+import { prisma } from "@/lib/prisma";
+
+export interface CreateBookingInput {
+  customerEmail: string;
+  customerName: string; // only used if a new customer account must be invited
+  destination: string;
+  packageName: string;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  guests: string;
+  totalPrice: number;
+  managerId: string;
+}
+
+export interface BookingDetail {
+  id: string;
+  bookingCode: string;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    accountStatus: "invited" | "active";
+  };
+  manager: { id: string; name: string } | null;
+  destination: string;
+  packageName: string;
+  startDate: string; // ISO
+  endDate: string; // ISO
+  guests: string;
+  totalPrice: string; // formatted, e.g. "$7,987.00"
+  paymentStatus: string;
+  tripStatus: string;
+  itinerary: Array<{
+    id: string;
+    dayNumber: number;
+    title: string;
+    location: string;
+    dateTime: string;
+    state: "done" | "active" | "upcoming";
+  }>;
+}
+
+/**
+ * Resolves the signed-in caller's role for this request. Every action in
+ * this file calls this first and bails out before touching the database if
+ * the caller isn't an admin.
+ */
+async function isAdminCaller(): Promise<boolean> {
+  const supabase = await createServerSupabaseClient();
+  const role = await getSessionRole(supabase);
+  return role === "admin";
+}
+
+export async function createBooking(
+  input: CreateBookingInput
+): Promise<{ error: string } | { bookingId: string }> {
+  if (!(await isAdminCaller())) {
+    return { error: "Forbidden" };
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { email: input.customerEmail },
+  });
+
+  let customerId: string;
+
+  if (existingUser) {
+    if (existingUser.role !== "customer") {
+      return {
+        error:
+          "That email belongs to a staff or admin account, not a customer.",
+      };
+    }
+    customerId = existingUser.id;
+  } else {
+    // No account with this email yet — route them through the real invite
+    // flow (no `password`, so Supabase sends an invite/set-password email).
+    const invited = await createUserWithRole({
+      email: input.customerEmail,
+      name: input.customerName,
+      role: "customer",
+    });
+    customerId = invited.id;
+  }
+
+  const bookingCode = "TP-" + Math.floor(10000 + Math.random() * 90000);
+
+  const created = await prisma.booking.create({
+    data: {
+      bookingCode,
+      customerId,
+      managerId: input.managerId,
+      destination: input.destination,
+      packageName: input.packageName,
+      startDate: new Date(input.startDate),
+      endDate: new Date(input.endDate),
+      guests: input.guests,
+      totalPrice: input.totalPrice,
+      tripStatus: "Upcoming",
+      paymentStatus: "Pending",
+    },
+  });
+
+  return { bookingId: created.id };
+}
+
+export async function reassignBookingManager(
+  bookingId: string,
+  managerId: string
+): Promise<{ error: string } | { success: true }> {
+  if (!(await isAdminCaller())) {
+    return { error: "Forbidden" };
+  }
+
+  const manager = await prisma.user.findUnique({
+    where: { id: managerId },
+  });
+
+  if (!manager || manager.role !== "staff") {
+    return { error: "That manager doesn't exist." };
+  }
+
+  await prisma.booking.update({
+    where: { id: bookingId },
+    data: { managerId },
+  });
+
+  return { success: true };
+}
+
+export async function getBookingDetail(
+  bookingId: string
+): Promise<BookingDetail | { error: string }> {
+  if (!(await isAdminCaller())) {
+    return { error: "Forbidden" };
+  }
+
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      customer: true,
+      manager: true,
+      itineraryItems: { orderBy: { dayNumber: "asc" } },
+    },
+  });
+
+  if (!booking) {
+    return { error: "Booking not found." };
+  }
+
+  return {
+    id: booking.id,
+    bookingCode: booking.bookingCode,
+    customer: {
+      id: booking.customer.id,
+      name: booking.customer.name,
+      email: booking.customer.email,
+      phone: booking.customer.phone,
+      accountStatus: booking.customer.accountStatus,
+    },
+    manager: booking.manager
+      ? { id: booking.manager.id, name: booking.manager.name }
+      : null,
+    destination: booking.destination,
+    packageName: booking.packageName,
+    startDate: new Date(booking.startDate).toISOString(),
+    endDate: new Date(booking.endDate).toISOString(),
+    guests: booking.guests,
+    totalPrice: formatCurrency(booking.totalPrice),
+    paymentStatus: booking.paymentStatus,
+    tripStatus: booking.tripStatus,
+    itinerary: booking.itineraryItems.map((item) => ({
+      id: item.id,
+      dayNumber: item.dayNumber,
+      title: item.title,
+      location: item.location,
+      dateTime: new Date(item.dateTime).toISOString(),
+      state: item.state,
+    })),
+  };
+}
+
+/**
+ * Formats a Prisma `Decimal`/string/number total price as a currency
+ * string, e.g. "$7,987.00".
+ */
+function formatCurrency(value: unknown): string {
+  const amount = Number(value);
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(amount);
+}

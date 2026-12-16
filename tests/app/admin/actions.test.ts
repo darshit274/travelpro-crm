@@ -1,0 +1,205 @@
+import { afterEach, expect, test, vi } from "vitest";
+
+const createServerSupabaseClientMock = vi.fn(async () => ({}));
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabaseClient: createServerSupabaseClientMock,
+}));
+
+const getSessionRoleMock = vi.fn();
+vi.mock("@/lib/auth/roles", () => ({
+  getSessionRole: getSessionRoleMock,
+}));
+
+const createUserWithRoleMock = vi.fn();
+vi.mock("@/lib/auth/admin", () => ({
+  createUserWithRole: createUserWithRoleMock,
+}));
+
+const prismaUserFindUniqueMock = vi.fn();
+const prismaBookingCreateMock = vi.fn();
+const prismaBookingUpdateMock = vi.fn();
+const prismaBookingFindUniqueMock = vi.fn();
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    user: { findUnique: prismaUserFindUniqueMock },
+    booking: {
+      create: prismaBookingCreateMock,
+      update: prismaBookingUpdateMock,
+      findUnique: prismaBookingFindUniqueMock,
+    },
+  },
+}));
+
+const { createBooking, reassignBookingManager, getBookingDetail } =
+  await import("@/app/(portal)/admin/actions");
+
+const validInput = {
+  customerEmail: "sarah@example.com",
+  customerName: "Sarah Jenkins",
+  destination: "Bali",
+  packageName: "Bali Luxury Escape",
+  startDate: "2026-01-10",
+  endDate: "2026-01-17",
+  guests: "2 Adults",
+  totalPrice: 7987,
+  managerId: "manager-1",
+};
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+test("createBooking returns an error and does not touch the database for a staff caller", async () => {
+  getSessionRoleMock.mockResolvedValue("staff");
+
+  const result = await createBooking(validInput);
+
+  expect(result).toEqual({ error: "Forbidden" });
+  expect(prismaBookingCreateMock).not.toHaveBeenCalled();
+});
+
+test("reassignBookingManager returns an error for a customer caller", async () => {
+  getSessionRoleMock.mockResolvedValue("customer");
+
+  const result = await reassignBookingManager("booking-1", "manager-1");
+
+  expect(result).toEqual({ error: "Forbidden" });
+  expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
+});
+
+test("getBookingDetail returns an error for an unauthenticated caller", async () => {
+  getSessionRoleMock.mockResolvedValue(null);
+
+  const result = await getBookingDetail("some-id");
+
+  expect(result).toEqual({ error: "Forbidden" });
+});
+
+test("createBooking invites a new customer and creates the booking when the email doesn't exist yet", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue(null); // no existing user with that email
+  createUserWithRoleMock.mockResolvedValue({ id: "new-customer-id" });
+  prismaBookingCreateMock.mockResolvedValue({ id: "booking-1" });
+
+  const result = await createBooking(validInput);
+
+  expect(createUserWithRoleMock).toHaveBeenCalledWith({
+    email: validInput.customerEmail,
+    name: validInput.customerName,
+    role: "customer",
+  }); // no `password` key — the invite path
+  expect(createUserWithRoleMock.mock.calls[0][0]).not.toHaveProperty("password");
+  expect(prismaBookingCreateMock).toHaveBeenCalledWith(
+    expect.objectContaining({ data: expect.objectContaining({ customerId: "new-customer-id" }) })
+  );
+  expect(result).toEqual({ bookingId: "booking-1" });
+});
+
+test("createBooking reuses an existing customer account without re-inviting", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "existing-id", role: "customer" });
+  prismaBookingCreateMock.mockResolvedValue({ id: "booking-1" });
+
+  await createBooking(validInput);
+
+  expect(createUserWithRoleMock).not.toHaveBeenCalled();
+  expect(prismaBookingCreateMock).toHaveBeenCalledWith(
+    expect.objectContaining({ data: expect.objectContaining({ customerId: "existing-id" }) })
+  );
+});
+
+test("createBooking errors when the email belongs to a staff or admin account", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "staff-id", role: "staff" });
+
+  const result = await createBooking(validInput);
+
+  expect(result).toEqual({
+    error: "That email belongs to a staff or admin account, not a customer.",
+  });
+  expect(prismaBookingCreateMock).not.toHaveBeenCalled();
+});
+
+test("reassignBookingManager updates managerId when the target is a real staff user", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "staff-2", role: "staff" });
+
+  const result = await reassignBookingManager("booking-1", "staff-2");
+
+  expect(prismaBookingUpdateMock).toHaveBeenCalledWith({
+    where: { id: "booking-1" },
+    data: { managerId: "staff-2" },
+  });
+  expect(result).toEqual({ success: true });
+});
+
+test("reassignBookingManager errors when the target id isn't a staff user", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue(null);
+
+  const result = await reassignBookingManager("booking-1", "not-a-real-id");
+
+  expect(result).toEqual({ error: "That manager doesn't exist." });
+  expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
+});
+
+test("reassignBookingManager errors when the target id is a customer, not staff", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "cust-1", role: "customer" });
+
+  const result = await reassignBookingManager("booking-1", "cust-1");
+
+  expect(result).toEqual({ error: "That manager doesn't exist." });
+  expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
+});
+
+test("getBookingDetail returns the shaped booking data for an admin caller", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaBookingFindUniqueMock.mockResolvedValue({
+    id: "booking-1",
+    bookingCode: "TP-12345",
+    customer: {
+      id: "c1",
+      name: "Sarah Jenkins",
+      email: "sarah@example.com",
+      phone: null,
+      accountStatus: "active",
+    },
+    manager: { id: "m1", name: "Elena Rostova" },
+    destination: "Bali",
+    packageName: "Bali Luxury Escape",
+    startDate: new Date("2026-01-10"),
+    endDate: new Date("2026-01-17"),
+    guests: "2 Adults",
+    totalPrice: "7987.00",
+    paymentStatus: "Paid in Full",
+    tripStatus: "In Progress",
+    itineraryItems: [
+      {
+        id: "i1",
+        dayNumber: 1,
+        title: "Arrival",
+        location: "Bali",
+        dateTime: new Date("2026-01-10T12:00:00Z"),
+        state: "active",
+      },
+    ],
+  });
+
+  const result = await getBookingDetail("booking-1");
+
+  expect(result).toMatchObject({
+    id: "booking-1",
+    customer: { accountStatus: "active" },
+    itinerary: [expect.objectContaining({ title: "Arrival", state: "active" })],
+  });
+});
+
+test("getBookingDetail errors when the booking doesn't exist", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaBookingFindUniqueMock.mockResolvedValue(null);
+
+  const result = await getBookingDetail("missing-id");
+
+  expect(result).toEqual({ error: "Booking not found." });
+});
