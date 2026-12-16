@@ -1,0 +1,219 @@
+"use client";
+
+import { useEffect, useState, type ChangeEvent } from "react";
+import {
+  getBookingDetail,
+  reassignBookingManager,
+  type BookingDetail,
+} from "@/app/(portal)/admin/actions";
+
+const TIMELINE_DOT_CLASSNAME: Record<
+  BookingDetail["itinerary"][number]["state"],
+  string
+> = {
+  done: "bg-emerald-500",
+  active: "bg-sky-500 ring-4 ring-sky-100",
+  upcoming: "bg-slate-300",
+};
+
+/**
+ * Overlay modal showing a single booking's detail: customer info, itinerary
+ * timeline, and assigned manager with a reassign control. Matches the
+ * prototype's booking inspector modal (`#modal-timeline` etc). Fetches via
+ * `getBookingDetail` whenever `bookingId` changes, and re-fetches after a
+ * successful reassignment so the manager info reflects the change.
+ */
+export function BookingDetailModal(props: {
+  bookingId: string | null;
+  onClose: () => void;
+  managers: Array<{ id: string; name: string }>;
+}) {
+  const { bookingId, onClose, managers } = props;
+  const [detail, setDetail] = useState<BookingDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isReassigning, setIsReassigning] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!bookingId) {
+      setDetail(null);
+      setError(null);
+      return;
+    }
+
+    setError(null);
+    getBookingDetail(bookingId).then((result) => {
+      if (cancelled) return;
+      if ("error" in result) {
+        setError(result.error);
+        setDetail(null);
+      } else {
+        setDetail(result);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingId]);
+
+  if (!bookingId) {
+    return null;
+  }
+
+  async function handleReassign(event: ChangeEvent<HTMLSelectElement>) {
+    const newManagerId = event.target.value;
+    if (!bookingId) return;
+
+    setIsReassigning(true);
+    const result = await reassignBookingManager(bookingId, newManagerId);
+    setIsReassigning(false);
+
+    if ("error" in result) {
+      setError(result.error);
+      return;
+    }
+
+    const refreshed = await getBookingDetail(bookingId);
+    if (!("error" in refreshed)) {
+      setDetail(refreshed);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+      <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-bold text-slate-900">
+                {detail?.customer.name ?? "Loading…"}
+              </h3>
+              {detail?.customer.accountStatus === "invited" ? (
+                <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700">
+                  Pending account setup
+                </span>
+              ) : null}
+              {detail ? (
+                <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-sky-100 text-sky-700">
+                  {detail.tripStatus}
+                </span>
+              ) : null}
+            </div>
+            {detail ? (
+              <p className="text-xs text-slate-500">
+                Booking #{detail.bookingCode} &bull; {detail.packageName}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+          >
+            Close
+          </button>
+        </div>
+
+        {error ? (
+          <p role="alert" className="px-6 py-4 text-xs text-red-600">
+            {error}
+          </p>
+        ) : null}
+
+        {detail ? (
+          <div className="p-6 overflow-y-auto grid md:grid-cols-5 gap-6">
+            <div className="md:col-span-2 space-y-4">
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Customer Details
+                </h4>
+                <div className="text-xs space-y-2 text-slate-700">
+                  <p>{detail.customer.email}</p>
+                  <p>{detail.customer.phone ?? "No phone on file"}</p>
+                  <p>{detail.guests}</p>
+                  <p className="font-bold text-emerald-700">
+                    {detail.totalPrice} &bull; {detail.paymentStatus}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50/50 space-y-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                  Assigned Trip Manager
+                </h4>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    {detail.manager?.name ?? "Unassigned"}
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-sky-200/70">
+                  <label className="block text-[10px] font-bold uppercase text-sky-700 mb-1">
+                    Reassign Manager (Admin)
+                  </label>
+                  <select
+                    value={detail.manager?.id ?? ""}
+                    onChange={handleReassign}
+                    disabled={isReassigning}
+                    className="w-full text-xs font-semibold bg-white border border-sky-200 rounded-xl px-2.5 py-2 focus:outline-none"
+                  >
+                    <option value="" disabled>
+                      Select a manager
+                    </option>
+                    {managers.map((manager) => (
+                      <option key={manager.id} value={manager.id}>
+                        {manager.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="md:col-span-3">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Itinerary
+                </h4>
+                <span className="text-xs font-bold text-sky-600">
+                  {detail.destination}
+                </span>
+              </div>
+              <div className="space-y-4 border-l-2 border-slate-200 ml-3 pl-5">
+                {detail.itinerary.map((item) => (
+                  <div key={item.id} className="relative">
+                    <span
+                      className={`absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full border-2 border-white ${TIMELINE_DOT_CLASSNAME[item.state]}`}
+                    />
+                    <p
+                      className={`text-[11px] font-bold uppercase ${item.state === "active" ? "text-sky-600" : "text-slate-400"}`}
+                    >
+                      Day {item.dayNumber}
+                    </p>
+                    <p className="text-xs font-bold text-slate-900 mt-0.5">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {item.dateTime} &bull; {item.location}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 rounded-xl transition"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
