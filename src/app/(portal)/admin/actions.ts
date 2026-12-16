@@ -57,11 +57,30 @@ async function isAdminCaller(): Promise<boolean> {
   return role === "admin";
 }
 
+/**
+ * Looks up a user by id and returns it only if they're a staff member —
+ * the only accounts valid as a booking's manager. Returns `null` both when
+ * the id doesn't exist and when it belongs to a non-staff account, since
+ * callers treat both cases identically ("that manager doesn't exist").
+ */
+async function findStaffManager(
+  managerId: string
+): Promise<{ id: string; name: string } | null> {
+  const manager = await prisma.user.findUnique({ where: { id: managerId } });
+  return manager && manager.role === "staff" ? manager : null;
+}
+
 export async function createBooking(
   input: CreateBookingInput
 ): Promise<{ error: string } | { bookingId: string }> {
   if (!(await isAdminCaller())) {
     return { error: "Forbidden" };
+  }
+
+  // Validate the manager before resolving/inviting the customer, so an
+  // invalid managerId never triggers a real invite email as a side effect.
+  if (!(await findStaffManager(input.managerId))) {
+    return { error: "That manager doesn't exist." };
   }
 
   const existingUser = await prisma.user.findUnique({
@@ -118,11 +137,7 @@ export async function reassignBookingManager(
     return { error: "Forbidden" };
   }
 
-  const manager = await prisma.user.findUnique({
-    where: { id: managerId },
-  });
-
-  if (!manager || manager.role !== "staff") {
+  if (!(await findStaffManager(managerId))) {
     return { error: "That manager doesn't exist." };
   }
 

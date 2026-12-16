@@ -77,7 +77,11 @@ test("getBookingDetail returns an error for an unauthenticated caller", async ()
 
 test("createBooking invites a new customer and creates the booking when the email doesn't exist yet", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
-  prismaUserFindUniqueMock.mockResolvedValue(null); // no existing user with that email
+  // First call is the managerId lookup (a valid staff user); second call is
+  // the customerEmail lookup (no existing user with that email).
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id ? { id: "manager-1", role: "staff" } : null
+  );
   createUserWithRoleMock.mockResolvedValue({ id: "new-customer-id" });
   prismaBookingCreateMock.mockResolvedValue({ id: "booking-1" });
 
@@ -97,7 +101,11 @@ test("createBooking invites a new customer and creates the booking when the emai
 
 test("createBooking reuses an existing customer account without re-inviting", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
-  prismaUserFindUniqueMock.mockResolvedValue({ id: "existing-id", role: "customer" });
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id
+      ? { id: "manager-1", role: "staff" }
+      : { id: "existing-id", role: "customer" }
+  );
   prismaBookingCreateMock.mockResolvedValue({ id: "booking-1" });
 
   await createBooking(validInput);
@@ -110,7 +118,11 @@ test("createBooking reuses an existing customer account without re-inviting", as
 
 test("createBooking errors when the email belongs to a staff or admin account", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
-  prismaUserFindUniqueMock.mockResolvedValue({ id: "staff-id", role: "staff" });
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id
+      ? { id: "manager-1", role: "staff" }
+      : { id: "staff-id", role: "staff" }
+  );
 
   const result = await createBooking(validInput);
 
@@ -118,6 +130,28 @@ test("createBooking errors when the email belongs to a staff or admin account", 
     error: "That email belongs to a staff or admin account, not a customer.",
   });
   expect(prismaBookingCreateMock).not.toHaveBeenCalled();
+});
+
+test("createBooking errors when the managerId doesn't exist", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue(null); // manager lookup finds nothing
+
+  const result = await createBooking(validInput);
+
+  expect(result).toEqual({ error: "That manager doesn't exist." });
+  expect(prismaBookingCreateMock).not.toHaveBeenCalled();
+  expect(createUserWithRoleMock).not.toHaveBeenCalled();
+});
+
+test("createBooking errors when the managerId belongs to a non-staff user", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "cust-1", role: "customer" });
+
+  const result = await createBooking(validInput);
+
+  expect(result).toEqual({ error: "That manager doesn't exist." });
+  expect(prismaBookingCreateMock).not.toHaveBeenCalled();
+  expect(createUserWithRoleMock).not.toHaveBeenCalled();
 });
 
 test("reassignBookingManager updates managerId when the target is a real staff user", async () => {
