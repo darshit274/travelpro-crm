@@ -20,9 +20,11 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
-  // Supabase sets this itself (e.g. "invite", "signup") — pass it through
-  // rather than hardcoding "invite", since other OTP-based flows reuse this
-  // same callback route.
+  // Each Supabase email template hardcodes its own literal type (the
+  // "Invite user" template's link uses type=invite, "Confirm signup" uses
+  // type=signup, etc. — there is no {{ .Type }} template variable). Pass
+  // through whatever value arrives rather than hardcoding "invite", since
+  // other OTP-based flows reuse this same callback route.
   const type = url.searchParams.get("type");
   const code = url.searchParams.get("code");
 

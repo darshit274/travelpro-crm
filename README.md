@@ -16,7 +16,13 @@ Environment variables are documented in `.env.example`. Values are left empty th
 
 Supabase's invite emails (sent by `createUserWithRole`) link to `{NEXT_PUBLIC_SITE_URL}/auth/callback`. For that link to complete the code exchange instead of erroring, the Supabase project's **Auth → URL Configuration → Redirect URLs** allowlist must include `{NEXT_PUBLIC_SITE_URL}/auth/callback` (and `http://localhost:3000/auth/callback` for local development).
 
-**Operational requirement — Invite email template:** Supabase does not support PKCE for `auth.admin.inviteUserByEmail`, so the invite email's default link does not produce a `?code=` param at `/auth/callback` — it uses `?token_hash=...&type=invite` instead (the route handles both). This can't be fixed from code: in the Supabase dashboard, under **Auth → Email Templates → Invite user**, the template's link must use `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type={{ .Type }}` (or whatever the current template variable names are for your Supabase project version) rather than the default `{{ .ConfirmationURL }}`. Without this change, invited users land on `/login` instead of `/set-password`.
+**Operational requirement — Invite email template:** Supabase does not support PKCE for `auth.admin.inviteUserByEmail`, so the invite email's default link does not produce a `?code=` param at `/auth/callback` — it uses `?token_hash=...&type=invite` instead (the route handles both). This can't be fixed from code: in the Supabase dashboard, under **Auth → Email Templates → Invite user**, the template's link must use
+
+```
+{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite
+```
+
+Note that `type=invite` is a **literal word**, not a template variable — Supabase has no `{{ .Type }}` variable; each email template already corresponds to one fixed type, so it must be hardcoded per template (the "Magic Link" template, for example, would instead hardcode `type=magiclink`). Leaving it as a `{{ .Type }}`-style placeholder renders an empty `type=` param, which silently sends the user to `/login` instead of `/set-password`. The default template link (`{{ .ConfirmationURL }}`) must also be replaced entirely, not left alongside this one.
 
 ## Scripts
 
