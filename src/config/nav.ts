@@ -1,0 +1,55 @@
+import type { UserRole } from "@/lib/auth/roles";
+
+/**
+ * One entry in a portal's sidebar navigation.
+ */
+export interface NavPage {
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+}
+
+export interface RoleNav {
+  badge: string;
+  pages: NavPage[];
+}
+
+/**
+ * Per-role sidebar navigation, matching the original prototype's confirmed
+ * information architecture exactly (labels, ordering).
+ *
+ * Each role's `pages[0].href` must equal `ROLE_HOME_PATH[role]` from
+ * `@/lib/auth/roles` — Task 7's login/middleware redirect there, so the nav
+ * must agree that it's "home" too.
+ */
+export const navConfig: Record<UserRole, RoleNav> = {
+  admin: {
+    badge: "Admin Portal",
+    pages: [
+      { id: "overview", label: "Overview", href: "/admin/overview", icon: "📊" },
+      { id: "trips", label: "All Ongoing Trips", href: "/admin/trips", icon: "🧳" },
+      { id: "customers", label: "Customers & Bookings", href: "/admin/customers", icon: "👥" },
+      { id: "staff", label: "Trip Managers (Staff)", href: "/admin/staff", icon: "🧑‍💼" },
+      { id: "reports", label: "Revenue & Reports", href: "/admin/reports", icon: "💰" },
+    ],
+  },
+  staff: {
+    badge: "Staff Portal",
+    pages: [
+      { id: "my-trips", label: "My Assigned Trips", href: "/staff/my-trips", icon: "🧳" },
+      { id: "checkpoints", label: "Today's Checkpoints", href: "/staff/checkpoints", icon: "📍" },
+      { id: "inbox", label: "Customer Inbox", href: "/staff/inbox", icon: "📥" },
+      { id: "vouchers", label: "Vouchers & Tickets", href: "/staff/vouchers", icon: "🎟️" },
+    ],
+  },
+  customer: {
+    badge: "Customer Portal",
+    pages: [
+      { id: "my-trip", label: "My Active Trip", href: "/customer/my-trip", icon: "✈️" },
+      { id: "itinerary", label: "Daily Itinerary", href: "/customer/itinerary", icon: "🗓️" },
+      { id: "wallet", label: "Tickets & Vouchers", href: "/customer/wallet", icon: "🎟️" },
+      { id: "manager", label: "My Trip Manager", href: "/customer/manager", icon: "🧑‍💼" },
+    ],
+  },
+};
