@@ -1,3 +1,5 @@
+import { tripStatusBadgeClassName } from "./trip-status";
+
 export interface BookingRowData {
   id: string;
   bookingCode: string;
@@ -83,7 +85,9 @@ export function BookingTable(props: {
                 </p>
               </td>
               <td className="py-4 px-6">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 mb-1">
+                <span
+                  className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-1 ${tripStatusBadgeClassName(booking.tripStatus)}`}
+                >
                   {booking.tripStatus}
                 </span>
                 <p className="text-[11px] text-slate-500">

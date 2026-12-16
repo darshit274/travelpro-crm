@@ -6,6 +6,7 @@ import {
   reassignBookingManager,
   type BookingDetail,
 } from "@/app/(portal)/admin/actions";
+import { tripStatusBadgeClassName } from "./trip-status";
 
 const TIMELINE_DOT_CLASSNAME: Record<
   BookingDetail["itinerary"][number]["state"],
@@ -96,7 +97,9 @@ export function BookingDetailModal(props: {
                 </span>
               ) : null}
               {detail ? (
-                <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-sky-100 text-sky-700">
+                <span
+                  className={`px-2.5 py-0.5 text-[11px] font-bold rounded-full ${tripStatusBadgeClassName(detail.tripStatus)}`}
+                >
                   {detail.tripStatus}
                 </span>
               ) : null}
