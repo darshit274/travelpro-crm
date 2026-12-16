@@ -21,7 +21,7 @@
 - Revenue figures (YTD Revenue, Average Booking Value) include only bookings whose `paymentStatus` is `"Paid in Full"` or `"Partially Paid"`; `"Pending"` bookings are excluded.
 - New `/auth/callback` and `/set-password` routes stay outside `src/middleware.ts`'s matcher (`/admin`, `/staff`, `/customer`, `/login` only) — do not add them to it.
 - A newly invited staff account gets `capacity: 5`, `status: "Online"`, `region: null`, `rating: null`. No task in this plan builds a UI to edit these afterward.
-- A checkpoint counts as "urgent" (Overview KPI) when `isCompleted = false` and `scheduledTime` is within the next 24 hours.
+- A checkpoint counts as "urgent" (Overview KPI) when `isCompleted = false` and `scheduledTime` is at most 24 hours from now — this includes overdue checkpoints (`scheduledTime` in the past), not just upcoming ones, since nothing in this plan ever sets `isCompleted = true` (that's the Staff portal's job, a later plan), and a checkpoint that's actually overdue is more urgent, not less.
 
 ## Review Focus
 
@@ -629,7 +629,7 @@ Expected: FAIL
 
 - [ ] **Step 3: Implement the Overview page's data queries and layout**
 
-`src/app/(portal)/admin/overview/page.tsx` (async Server Component): queries `prisma.booking.findMany` (with `customer`/`manager` includes, ordered by `createdAt` desc, take the most recent few for the snapshot table), `prisma.booking.count` filtered to `tripStatus` in `["In Progress", "Boarding Soon"]` for the "Live Ongoing Trips" KPI, a sum of `totalPrice` for bookings whose `paymentStatus` is `"Paid in Full"` or `"Partially Paid"` for "Total Bookings Value", `prisma.user.findMany({ where: { role: "staff" } })` with a count of their assigned bookings for the manager-workload widget and the "Active Trip Managers" KPI, and `prisma.checkpoint.count` filtered to `isCompleted: false` and `scheduledTime` within the next 24 hours for "Urgent Checkpoints" (per Global Constraints). Renders four `KpiCard`s, then `AdminPageClient` with the mapped `BookingRowData[]` and the `ManagerWorkload` widget as a child.
+`src/app/(portal)/admin/overview/page.tsx` (async Server Component): queries `prisma.booking.findMany` (with `customer`/`manager` includes, ordered by `createdAt` desc, take the most recent few for the snapshot table), `prisma.booking.count` filtered to `tripStatus` in `["In Progress", "Boarding Soon"]` for the "Live Ongoing Trips" KPI, a sum of `totalPrice` for bookings whose `paymentStatus` is `"Paid in Full"` or `"Partially Paid"` for "Total Bookings Value", `prisma.user.findMany({ where: { role: "staff" } })` with a count of their assigned bookings for the manager-workload widget and the "Active Trip Managers" KPI, and `prisma.checkpoint.count` filtered to `isCompleted: false` and `scheduledTime <= (now + 24h)` for "Urgent Checkpoints" (per Global Constraints — this also catches overdue ones, not just upcoming). Renders four `KpiCard`s, then `AdminPageClient` with the mapped `BookingRowData[]`, `managers` mapped from the same staff query to `{id, name}[]`, and the `ManagerWorkload` widget as a child.
 
 - [ ] **Step 4: Implement `ManagerWorkload`**
 
@@ -660,7 +660,7 @@ git commit -m "feat: implement admin overview page with real data"
 - Test: `tests/app/admin/trips.test.ts`
 
 **Interfaces:**
-- Consumes: `AdminPageClient`, `BookingRowData` (Task 4/5).
+- Consumes: `AdminPageClient` (Task 5), `BookingRowData` (Task 4).
 
 - [ ] **Step 1: Write the failing test for the filter behavior**
 
@@ -680,7 +680,7 @@ Expected: FAIL
 
 - [ ] **Step 3: Implement the page**
 
-`src/app/(portal)/admin/trips/page.tsx` (async Server Component, reading `searchParams.status`): queries `prisma.booking.findMany` with an optional `where: { tripStatus: status }` when a valid status filter (`"Upcoming" | "Boarding Soon" | "In Progress"`) is present in `searchParams`, otherwise all bookings. Renders filter chips as plain `<Link href="/admin/trips?status=...">` (server-rendered, no client state needed for the filter itself — only the modals need `AdminPageClient`), and `AdminPageClient` with the filtered `BookingRowData[]` and `newBookingButtonLabel="Add Trip Booking"`.
+`src/app/(portal)/admin/trips/page.tsx` (async Server Component, reading `searchParams.status`): queries `prisma.booking.findMany` with an optional `where: { tripStatus: status }` when a valid status filter (`"Upcoming" | "Boarding Soon" | "In Progress"`) is present in `searchParams`, otherwise all bookings, plus `prisma.user.findMany({ where: { role: "staff" } })` mapped to `{id, name}[]` for the `managers` prop (`NewBookingModal`'s and `BookingDetailModal`'s manager dropdowns need this list regardless of which page opens them). Renders filter chips as plain `<Link href="/admin/trips?status=...">` (server-rendered, no client state needed for the filter itself — only the modals need `AdminPageClient`), and `AdminPageClient` with the filtered `BookingRowData[]`, `managers`, and `newBookingButtonLabel="Add Trip Booking"`.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -704,7 +704,7 @@ git commit -m "feat: implement admin all-ongoing-trips page"
 - Test: `tests/components/admin/customer-booking-card.test.ts`
 
 **Interfaces:**
-- Consumes: `AdminPageClient`, `BookingRowData` (Task 4/5).
+- Consumes: `AdminPageClient` (Task 5), `BookingRowData` (Task 4).
 - Produces: `CustomerBookingCard(props: { booking: BookingRowData; onOpen: () => void }): JSX.Element`
 
 - [ ] **Step 1: Write the failing test for `CustomerBookingCard`**
@@ -737,7 +737,7 @@ Expected: PASS
 
 - [ ] **Step 5: Implement the page**
 
-`src/app/(portal)/admin/customers/page.tsx` (async Server Component): queries all bookings the same way Task 6's does (no filter), renders a grid of `CustomerBookingCard`s wrapped by `AdminPageClient` with `newBookingButtonLabel="New Customer Booking"` (so clicking "Open Profile" sets `selectedBookingId` and the shared `BookingDetailModal` opens, and the already-wired `NewBookingModal` shows the page-appropriate button copy).
+`src/app/(portal)/admin/customers/page.tsx` (async Server Component): queries all bookings the same way Task 6's does (no filter), plus `prisma.user.findMany({ where: { role: "staff" } })` mapped to `{id, name}[]` for the `managers` prop (same reasoning as Task 6). Renders a grid of `CustomerBookingCard`s wrapped by `AdminPageClient` with `managers` and `newBookingButtonLabel="New Customer Booking"` (so clicking "Open Profile" sets `selectedBookingId` and the shared `BookingDetailModal` opens, and the already-wired `NewBookingModal` shows the page-appropriate button copy).
 
 - [ ] **Step 6: Commit**
 
@@ -932,9 +932,9 @@ In `prisma/seed.ts`'s `main()`, after the existing three demo accounts are seede
 - Two additional staff accounts (demo-only, created via the **password path** like the three baseline accounts — not the invite path, so seeding never sends a live email or depends on network-dependent invite validation): e.g. `marco@travelpro.demo` (region `"Asia Pacific"`) and `priya@travelpro.demo` (region `"Americas"`), each with a random/throwaway password (never documented or published, unlike `DEMO_PASSWORD` — these exist only so the Trip Managers page has more than one card to show, not so anyone logs in as them). Set their `capacity`/`status`/`rating` directly via `prisma.user.update` after creation, matching Global Constraints' defaults plus a plausible `rating` (e.g. 4.7-4.9) so the demo looks populated. All three (the original seeded staff + these two) get `accountStatus: "active"`.
 - Three to four sample bookings linked to the seeded `customer@travelpro.demo` account and split across the staff accounts as managers, using the exact `tripStatus`/`paymentStatus` values from Global Constraints (include at least one of each `tripStatus` value and at least one `"Pending"` `paymentStatus` booking, so the status filters and the revenue-exclusion rule both have something real to show).
 - Two to three `ItineraryItem` rows on one of the bookings (mixing `"done"`, `"active"`, `"upcoming"` states), matching the prototype's timeline example.
-- One or two `Checkpoint` rows, `staffId` set to one of the seeded staff accounts, `isCompleted: false`, `scheduledTime` set close enough to "now" (e.g. 40 minutes out, matching the prototype's own "Zurich pickup in 40m" example) to satisfy the "urgent" rule from Global Constraints — so the Overview page's "Urgent Checkpoints" KPI shows real content in the demo instead of zero.
+- One or two `Checkpoint` rows, `staffId` set to one of the seeded staff accounts, `isCompleted: false`, `scheduledTime` set close enough to "now" (e.g. 40 minutes out, matching the prototype's own "Zurich pickup in 40m" example) to satisfy the "urgent" rule from Global Constraints — so the Overview page's "Urgent Checkpoints" KPI shows real content in the demo instead of zero. Since this value is fixed at the moment the seed first runs, it will age past the 24-hour window eventually; that's expected and harmless for a demo re-seeded periodically, not a bug to fix here.
 
-Keep the existing idempotency pattern (check for an existing row before creating) for every new row this step adds, the same way the original three accounts are guarded — reseeding must stay safe to run more than once.
+Idempotency for these new rows: give each sample booking a **fixed, hardcoded `bookingCode`** (e.g. `"TP-DEMO-1"`, `"TP-DEMO-2"`, ...) and check for its existence via `prisma.booking.findUnique({ where: { bookingCode } })` before creating — the same existence-check-then-skip pattern the three baseline accounts already use, keyed on `bookingCode` instead of `email` since bookings have no email. A sample booking's `ItineraryItem`/`Checkpoint` child rows have no natural unique key of their own — skip creating a booking's children entirely whenever that booking already existed (don't run a separate existence check per child row); only create the children in the same branch where the parent booking itself was just newly created.
 
 - [ ] **Step 2: Run the seed script against the real database and verify**
 
