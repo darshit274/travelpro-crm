@@ -26,6 +26,11 @@ vi.mock("@/lib/auth/roles", async () => {
   return { ...actual, getSessionRole: getSessionRoleMock };
 });
 
+const markAccountActiveMock = vi.fn();
+vi.mock("@/lib/auth/account-status", () => ({
+  markAccountActive: markAccountActiveMock,
+}));
+
 const { signIn } = await import("@/app/login/actions");
 
 function makeFormData(email: string, password: string): FormData {
@@ -40,7 +45,10 @@ afterEach(() => {
 });
 
 test("signIn redirects to the role's home path on success", async () => {
-  signInWithPasswordMock.mockResolvedValue({ data: {}, error: null });
+  signInWithPasswordMock.mockResolvedValue({
+    data: { user: { id: "customer-id" } },
+    error: null,
+  });
   getSessionRoleMock.mockResolvedValue("customer");
 
   await expect(
@@ -52,6 +60,21 @@ test("signIn redirects to the role's home path on success", async () => {
     password: "correct-password",
   });
   expect(redirectMock).toHaveBeenCalledWith("/customer/my-trip");
+});
+
+test("signIn flips accountStatus to active on successful login", async () => {
+  signInWithPasswordMock.mockResolvedValue({
+    data: { user: { id: "user-123" } },
+    error: null,
+  });
+  getSessionRoleMock.mockResolvedValue("staff");
+
+  await expect(
+    signIn(makeFormData("staff@example.com", "correct-password"))
+  ).rejects.toThrow("NEXT_REDIRECT:/staff/my-trips");
+
+  expect(markAccountActiveMock).toHaveBeenCalledWith("user-123");
+  expect(markAccountActiveMock).toHaveBeenCalledTimes(1);
 });
 
 test("signIn returns an error and does not redirect on bad credentials", async () => {

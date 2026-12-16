@@ -29,19 +29,25 @@ enum DocumentType {
   excursion
 }
 
+enum AccountStatus {
+  invited
+  active
+}
+
 model User {
-  id           String   @id @db.Uuid
-  name         String
-  email        String   @unique
-  role         Role
-  phone        String?
-  avatarUrl    String?  @map("avatar_url")
-  region       String?
-  status       String?
-  capacity     Int?
-  rating       Float?
-  customFields Json?    @map("custom_fields")
-  createdAt    DateTime @default(now())
+  id            String        @id @db.Uuid
+  name          String
+  email         String        @unique
+  role          Role
+  phone         String?
+  avatarUrl     String?       @map("avatar_url")
+  region        String?
+  status        String?
+  capacity      Int?
+  rating        Float?
+  customFields  Json?         @map("custom_fields")
+  accountStatus AccountStatus @default(invited) @map("account_status")
+  createdAt     DateTime      @default(now())
 
   bookingsAsCustomer Booking[]    @relation("CustomerBookings")
   bookingsAsManager  Booking[]    @relation("ManagerBookings")

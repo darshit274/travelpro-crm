@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSessionRole, ROLE_HOME_PATH } from "@/lib/auth/roles";
+import { markAccountActive } from "@/lib/auth/account-status";
 
 /**
  * Plain email+password sign-in. No role selector is accepted here — the
@@ -21,10 +22,11 @@ export async function signIn(
 
   const supabase = await createServerSupabaseClient();
 
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
+  const { data: signInData, error: signInError } =
+    await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
   if (signInError) {
     return { error: "Invalid email or password." };
@@ -39,6 +41,14 @@ export async function signIn(
     // authenticated-but-roleless session is left dangling.
     await supabase.auth.signOut();
     return { error: "Invalid email or password." };
+  }
+
+  // Defensive backstop: an invited user can't normally reach here (they have
+  // no password until Task 2's /set-password flow, which is the primary
+  // place this flip fires). This only covers an edge case, e.g. an operator
+  // manually setting a password through the Supabase dashboard.
+  if (signInData.user) {
+    await markAccountActive(signInData.user.id);
   }
 
   redirect(ROLE_HOME_PATH[role]);

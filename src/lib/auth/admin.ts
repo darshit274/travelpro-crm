@@ -106,6 +106,7 @@ export async function createUserWithRole(params: {
         name: params.name,
         email: params.email,
         role: params.role,
+        accountStatus: params.password ? "active" : "invited",
       },
     });
   } catch (profileError) {
