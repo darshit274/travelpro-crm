@@ -6,8 +6,8 @@ import type { BookingRowData } from "@/components/admin/booking-table";
 import { toBookingRowData } from "@/lib/admin/booking-rows";
 import { PAID_PAYMENT_STATUSES } from "@/lib/admin/booking-status";
 import { bookingSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
+import { LIVE_TRIP_STATUSES } from "@/lib/admin/live-trip-status";
 
-const LIVE_TRIP_STATUSES = ["In Progress", "Boarding Soon"];
 const URGENT_CHECKPOINT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -42,7 +42,7 @@ export default async function Page({
         take: 5,
       }),
       prisma.booking.count({
-        where: { tripStatus: { in: LIVE_TRIP_STATUSES } },
+        where: { tripStatus: { in: [...LIVE_TRIP_STATUSES] } },
       }),
       prisma.booking.aggregate({
         _sum: { totalPrice: true },

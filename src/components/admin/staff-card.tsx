@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/shared/avatar";
+import { Icon } from "@/components/shared/icon";
 
 /**
  * Admin trip-manager (staff) card, matching the prototype's
@@ -6,9 +7,9 @@ import { Avatar } from "@/components/shared/avatar";
  * region/rating line, capacity usage, and a list of currently-managed
  * trips, or an "Available for new trip assignments" empty state).
  *
- * Pure props-in, markup-out. v1 has no edit UI here for capacity, status,
- * region, or rating — those are set by `createUserWithRole` at invite time
- * and are not editable from this page.
+ * Pure props-in, markup-out. Edit/Delete are icon buttons next to the
+ * capacity badge; the actual edit/delete state and modals live in
+ * `StaffPageClient`, not here.
  */
 export function StaffCard(props: {
   staff: {
@@ -26,8 +27,10 @@ export function StaffCard(props: {
     customerName: string;
     destination: string;
   }>;
+  onEdit: () => void;
+  onDelete: () => void;
 }): JSX.Element {
-  const { staff, assignedBookings } = props;
+  const { staff, assignedBookings, onEdit, onDelete } = props;
 
   const region = staff.region ?? "Unassigned";
   const ratingLabel = staff.rating === null ? "Not yet rated" : `★ ${staff.rating}`;
@@ -65,9 +68,27 @@ export function StaffCard(props: {
             <p className="text-xs font-bold text-amber-500 mt-1">{ratingLabel}</p>
           </div>
         </div>
-        <span className="px-3 py-1 bg-sky-50 text-sky-700 rounded-xl text-xs font-bold">
-          {capacityLabel}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="px-3 py-1 bg-sky-50 text-sky-700 rounded-xl text-xs font-bold">
+            {capacityLabel}
+          </span>
+          <button
+            type="button"
+            aria-label="Edit"
+            onClick={onEdit}
+            className="p-1.5 bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 rounded-xl transition"
+          >
+            <Icon name="pencil" className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Delete"
+            onClick={onDelete}
+            className="p-1.5 bg-slate-100 hover:bg-red-600 hover:text-white text-slate-700 rounded-xl transition"
+          >
+            <Icon name="trash-2" className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       <div className="bg-slate-50 p-3.5 rounded-2xl space-y-2">

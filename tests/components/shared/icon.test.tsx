@@ -22,3 +22,10 @@ test("renders icon names with embedded digits (bar-chart-3 -> BarChart3)", () =>
   const { container } = render(<Icon name="bar-chart-3" />);
   expect(container.querySelector("svg")).not.toBeNull();
 });
+
+test("renders the pencil and trash-2 icons", () => {
+  const { container: pencil } = render(<Icon name="pencil" />);
+  expect(pencil.querySelector("svg")).toBeInTheDocument();
+  const { container: trash } = render(<Icon name="trash-2" />);
+  expect(trash.querySelector("svg")).toBeInTheDocument();
+});

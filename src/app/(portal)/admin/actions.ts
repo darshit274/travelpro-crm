@@ -4,6 +4,19 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/auth/roles";
 import { createUserWithRole } from "@/lib/auth/admin";
 import { prisma } from "@/lib/prisma";
+import { isLiveTripStatus } from "@/lib/admin/live-trip-status";
+
+/**
+ * The only trip-status values that exist anywhere in this codebase (see
+ * `prisma/seed.ts`'s `tripStatus: "Upcoming" | "Boarding Soon" | "In
+ * Progress"` type and `trips/page.tsx`'s `TRIP_STATUS_FILTERS`). Every
+ * live-trip protection in the app (the delete-block, the Overview "live
+ * trips" count, the Trips page status filter, status badge colors) matches
+ * these exact literal strings, so `updateBooking` validates against them
+ * too — a typo'd/mis-cased value would silently exempt a live trip from
+ * every one of those protections.
+ */
+const VALID_TRIP_STATUSES = ["Upcoming", "Boarding Soon", "In Progress"] as const;
 
 export interface CreateBookingInput {
   customerEmail: string;
@@ -14,6 +27,30 @@ export interface CreateBookingInput {
   endDate: string; // ISO date string
   guests: string;
   totalPrice: number;
+  managerId: string;
+}
+
+export interface BookingEditValues {
+  destination: string;
+  packageName: string;
+  startDate: string; // ISO
+  endDate: string; // ISO
+  guests: string;
+  totalPrice: number;
+  paymentStatus: string;
+  tripStatus: string;
+  managerId: string;
+}
+
+export interface UpdateBookingInput {
+  destination: string;
+  packageName: string;
+  startDate: string; // ISO
+  endDate: string; // ISO
+  guests: string;
+  totalPrice: number;
+  paymentStatus: string;
+  tripStatus: string;
   managerId: string;
 }
 
@@ -226,6 +263,119 @@ export async function getBookingDetail(
       state: item.state,
     })),
   };
+}
+
+export async function getBookingEditValues(
+  bookingId: string
+): Promise<BookingEditValues | { error: string }> {
+  if (!(await isAdminCaller())) {
+    return { error: "Forbidden" };
+  }
+
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+
+  if (!booking) {
+    return { error: "Booking not found." };
+  }
+
+  return {
+    destination: booking.destination,
+    packageName: booking.packageName,
+    startDate: new Date(booking.startDate).toISOString(),
+    endDate: new Date(booking.endDate).toISOString(),
+    guests: booking.guests,
+    totalPrice: Number(booking.totalPrice),
+    paymentStatus: booking.paymentStatus,
+    tripStatus: booking.tripStatus,
+    managerId: booking.managerId ?? "",
+  };
+}
+
+export async function updateBooking(
+  bookingId: string,
+  input: UpdateBookingInput
+): Promise<{ error: string } | { success: true }> {
+  if (!(await isAdminCaller())) {
+    return { error: "Forbidden" };
+  }
+
+  if (!(await findStaffManager(input.managerId))) {
+    return { error: "That manager doesn't exist." };
+  }
+
+  if (!(VALID_TRIP_STATUSES as readonly string[]).includes(input.tripStatus)) {
+    return { error: "Invalid trip status." };
+  }
+
+  try {
+    // Listed explicitly (not `...input`) so an extra key a caller sends
+    // (e.g. `customerId`, `bookingCode`, `id`) never gets written through —
+    // server actions are effectively public POST endpoints, so the
+    // `UpdateBookingInput` TypeScript type alone doesn't protect against
+    // that at runtime. Matches `createBooking`'s own explicit field list
+    // above.
+    await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        destination: input.destination,
+        packageName: input.packageName,
+        startDate: new Date(input.startDate),
+        endDate: new Date(input.endDate),
+        guests: input.guests,
+        totalPrice: input.totalPrice,
+        paymentStatus: input.paymentStatus,
+        tripStatus: input.tripStatus,
+        managerId: input.managerId,
+      },
+    });
+
+    return { success: true };
+  } catch {
+    return {
+      error: "Something went wrong updating the booking. Try again.",
+    };
+  }
+}
+
+export async function deleteBooking(
+  bookingId: string
+): Promise<{ error: string } | { success: true }> {
+  if (!(await isAdminCaller())) {
+    return { error: "Forbidden" };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        select: { tripStatus: true },
+      });
+
+      if (!booking) {
+        throw new Error("NOT_FOUND");
+      }
+
+      if (isLiveTripStatus(booking.tripStatus)) {
+        throw new Error("LIVE_TRIP");
+      }
+
+      await tx.booking.delete({ where: { id: bookingId } });
+    });
+
+    return { success: true };
+  } catch (err) {
+    if (err instanceof Error && err.message === "LIVE_TRIP") {
+      return {
+        error: "This trip is currently in progress and can't be deleted.",
+      };
+    }
+    if (err instanceof Error && err.message === "NOT_FOUND") {
+      return { error: "Booking not found." };
+    }
+    return {
+      error: "Something went wrong deleting this trip. Try again.",
+    };
+  }
 }
 
 /**

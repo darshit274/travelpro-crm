@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { StaffCard } from "@/components/admin/staff-card";
 
 test("renders staff name, region, status, rating, capacity usage, and assigned trips", () => {
@@ -17,6 +18,8 @@ test("renders staff name, region, status, rating, capacity usage, and assigned t
       assignedBookings={[
         { id: "b1", bookingCode: "TP-00001", customerName: "Sarah Jenkins", destination: "Bali" },
       ]}
+      onEdit={vi.fn()}
+      onDelete={vi.fn()}
     />,
   );
   expect(screen.getByText("Elena Rostova")).toBeInTheDocument();
@@ -41,6 +44,8 @@ test("renders 'Unassigned' for a null region and 'Not yet rated' for a null rati
         avatarUrl: null,
       }}
       assignedBookings={[]}
+      onEdit={vi.fn()}
+      onDelete={vi.fn()}
     />,
   );
   expect(screen.getByText("Unassigned")).toBeInTheDocument();
@@ -58,7 +63,9 @@ test("prefers a real avatar photo over the initial when avatarUrl is set", () =>
     capacity: null,
     avatarUrl: "https://example.com/e.png",
   };
-  const { container } = render(<StaffCard staff={staff} assignedBookings={[]} />);
+  const { container } = render(
+    <StaffCard staff={staff} assignedBookings={[]} onEdit={vi.fn()} onDelete={vi.fn()} />
+  );
   expect(container.querySelector("img")?.getAttribute("src")).toBe("https://example.com/e.png");
 });
 
@@ -78,7 +85,21 @@ test("shows the booking id tag on each managed-trip row", () => {
       assignedBookings={[
         { id: "b1", bookingCode: "TP-00001", customerName: "Sarah Jenkins", destination: "Bali" },
       ]}
+      onEdit={vi.fn()}
+      onDelete={vi.fn()}
     />,
   );
   expect(screen.getByText("#TP-00001")).not.toBeNull();
+});
+
+test("clicking Edit calls onEdit, clicking Delete calls onDelete", async () => {
+  const onEdit = vi.fn();
+  const onDelete = vi.fn();
+  render(
+    <StaffCard staff={{ id: "s1", name: "Elena", region: null, status: null, rating: null, capacity: null, avatarUrl: null }} assignedBookings={[]} onEdit={onEdit} onDelete={onDelete} />
+  );
+  await userEvent.click(screen.getByRole("button", { name: /edit/i }));
+  expect(onEdit).toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: /delete/i }));
+  expect(onDelete).toHaveBeenCalled();
 });

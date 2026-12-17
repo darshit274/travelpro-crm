@@ -495,6 +495,23 @@ test("getBookingEditValues returns Forbidden for a non-admin caller", async () =
   const result = await getBookingEditValues("booking-1");
   expect(result).toEqual({ error: "Forbidden" });
 });
+
+test("getBookingEditValues returns raw editable values, not the currency-formatted totalPrice getBookingDetail uses", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaBookingFindUniqueMock.mockResolvedValue({
+    destination: "Bali", packageName: "Luxury Escape",
+    startDate: new Date("2026-01-10"), endDate: new Date("2026-01-17"),
+    guests: "2 Adults", totalPrice: "7987.00", paymentStatus: "Paid in Full",
+    tripStatus: "Upcoming", managerId: "manager-1",
+  });
+  const result = await getBookingEditValues("booking-1");
+  expect(result).toEqual({
+    destination: "Bali", packageName: "Luxury Escape",
+    startDate: "2026-01-10T00:00:00.000Z", endDate: "2026-01-17T00:00:00.000Z",
+    guests: "2 Adults", totalPrice: 7987, paymentStatus: "Paid in Full",
+    tripStatus: "Upcoming", managerId: "manager-1",
+  });
+});
 ```
 
 Define `validUpdateInput` near the top of the file alongside the existing `validInput`, with all of `UpdateBookingInput`'s fields filled with plausible values (reuse `validInput`'s destination/packageName/dates/guests/totalPrice/managerId, add `paymentStatus: "Pending"` and `tripStatus: "Upcoming"`).
@@ -794,6 +811,18 @@ test("getUserEditValues returns Forbidden for a non-admin caller", async () => {
   expect(await getUserEditValues("s1")).toEqual({ error: "Forbidden" });
 });
 
+test("getUserEditValues returns a staff member's full editable field set", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue(staffRecord);
+  expect(await getUserEditValues("s1")).toEqual(staffRecord);
+});
+
+test("getUserEditValues returns an error for an id that isn't a staff or customer account", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue({ id: "a1", role: "admin", name: "Admin User", email: "admin@example.com", phone: null, region: null, status: null, capacity: null });
+  expect(await getUserEditValues("a1")).toEqual({ error: expect.any(String) });
+});
+
 test("updateUser updates name/email/phone plus staff-only fields when role is staff", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
@@ -887,9 +916,25 @@ test("getCustomerProfile returns Forbidden for a non-admin caller", async () => 
   getSessionRoleMock.mockResolvedValue("customer");
   expect(await getCustomerProfile("c1")).toEqual({ error: "Forbidden" });
 });
-```
 
-For `getCustomerProfile`'s success path, the mocked `prisma.user.findUnique` needs a `bookingsAsCustomer` include — add one more test that mocks `userFindUniqueMock` to resolve a customer with a `bookingsAsCustomer` array and asserts the mapped `bookings` shape (reuse `formatDateRange`'s already-tested behavior rather than re-asserting its formatting here).
+test("getCustomerProfile returns the customer's account fields and mapped bookings", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue({
+    id: "c1", name: "Sarah", email: "sarah@example.com", phone: null,
+    avatarUrl: null, accountStatus: "active",
+    bookingsAsCustomer: [{
+      id: "b1", bookingCode: "TP-1", destination: "Bali", tripStatus: "Upcoming",
+      startDate: new Date("2026-01-10"), endDate: new Date("2026-01-17"),
+    }],
+  });
+  const result = await getCustomerProfile("c1");
+  expect(result).toEqual({
+    id: "c1", name: "Sarah", email: "sarah@example.com", phone: null,
+    avatarUrl: null, accountStatus: "active",
+    bookings: [{ id: "b1", bookingCode: "TP-1", destination: "Bali", dates: "Jan 10 - Jan 17", tripStatus: "Upcoming" }],
+  });
+});
+```
 
 - [ ] **Step 2: Run tests to verify they fail**
 
@@ -930,7 +975,7 @@ git commit -m "feat: add updateUser, deleteUser, getUserEditValues, getCustomerP
 
 **Interfaces:**
 - Consumes: `getUserEditValues`, `updateUser`, `deleteUser`, `UserEditValues` (Task 9); `ConfirmDialog` (Task 4); `pencil`/`trash-2` icons (Task 5).
-- Produces: `EditStaffModal(props: { staffId: string | null; onClose: () => void; onUpdated: () => void }): JSX.Element | null`. `StaffCard` gains `onEdit: () => void` and `onDelete: () => void` props, rendering icon buttons next to the existing capacity badge. `StaffPageClient(props: { staff: Array<{ id, name, region, status, rating, capacity, avatarUrl }>; assignedBookingsByStaffId: Record<string, Array<{ id, bookingCode, customerName, destination }>> }): JSX.Element` owns the edit/delete state and renders the grid of `StaffCard`s plus `InviteStaffForm`, `EditStaffModal`, and a delete `ConfirmDialog` — replacing `staff/page.tsx`'s current direct `.map()` of `StaffCard`.
+- Produces: `EditStaffModal(props: { staffId: string | null; onClose: () => void; onUpdated: () => void }): JSX.Element | null`. `StaffCard` gains `onEdit: () => void` and `onDelete: () => void` props, rendering icon buttons next to the existing capacity badge. `StaffPageClient(props: { staff: Array<{ id, name, region, status, rating, capacity, avatarUrl }>; assignedBookingsByStaffId: Record<string, Array<{ id, bookingCode, customerName, destination }>> }): JSX.Element` owns the edit/delete state and renders the grid of `StaffCard`s, `EditStaffModal`, and a delete `ConfirmDialog` — replacing `staff/page.tsx`'s current direct `.map()` of `StaffCard`. `InviteStaffForm` is unaffected: it stays exactly where it is today, rendered directly by the `staff/page.tsx` Server Component, not by `StaffPageClient` (it's already its own `"use client"` component, so a Server Component can render it as a child with no boundary issue).
 
 - [ ] **Step 1: Write the failing tests**
 
