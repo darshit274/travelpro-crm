@@ -1,3 +1,5 @@
+import { Icon } from "@/components/shared/icon";
+
 /**
  * Small presentational KPI stat card for the admin overview page. Matches
  * the prototype's `kpiCard()` HTML helper (rounded card, icon in a colored
@@ -21,7 +23,7 @@ export function KpiCard(props: {
         <p className="text-[11px] text-slate-400 mt-1">{subtitle}</p>
       </div>
       <div className={`p-3 rounded-2xl ${colorClassName}`}>
-        <i data-lucide={icon} className="w-5 h-5" />
+        <Icon name={icon} className="w-5 h-5" />
       </div>
     </div>
   );
