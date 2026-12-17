@@ -204,14 +204,16 @@ export function EditBookingModal(props: {
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Trip Status
                 </label>
-                <input
+                <select
                   name="tripStatus"
-                  type="text"
                   defaultValue={values.tripStatus}
-                  placeholder="e.g. Upcoming"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 outline-none"
                   required
-                />
+                >
+                  <option value="Upcoming">Upcoming</option>
+                  <option value="Boarding Soon">Boarding Soon</option>
+                  <option value="In Progress">In Progress</option>
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">

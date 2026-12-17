@@ -337,6 +337,42 @@ test("updateBooking updates the booking's editable fields", async () => {
   });
 });
 
+test("updateBooking writes only UpdateBookingInput's own fields, ignoring any extra keys sent by the caller", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "manager-1", role: "staff" });
+  prismaBookingUpdateMock.mockResolvedValue({ id: "booking-1" });
+  const inputWithExtraKeys = {
+    ...validUpdateInput,
+    customerId: "sneaky-customer-id",
+    bookingCode: "TP-00000",
+    id: "sneaky-id",
+  };
+  const result = await updateBooking("booking-1", inputWithExtraKeys as typeof validUpdateInput);
+  expect(result).toEqual({ success: true });
+  expect(prismaBookingUpdateMock).toHaveBeenCalledWith({
+    where: { id: "booking-1" },
+    data: {
+      destination: validUpdateInput.destination,
+      packageName: validUpdateInput.packageName,
+      startDate: new Date(validUpdateInput.startDate),
+      endDate: new Date(validUpdateInput.endDate),
+      guests: validUpdateInput.guests,
+      totalPrice: validUpdateInput.totalPrice,
+      paymentStatus: validUpdateInput.paymentStatus,
+      tripStatus: validUpdateInput.tripStatus,
+      managerId: validUpdateInput.managerId,
+    },
+  });
+});
+
+test("updateBooking rejects an invalid tripStatus without touching the database", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "manager-1", role: "staff" });
+  const result = await updateBooking("booking-1", { ...validUpdateInput, tripStatus: "In progress" });
+  expect(result).toEqual({ error: "Invalid trip status." });
+  expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
+});
+
 test("getBookingEditValues returns Forbidden for a non-admin caller", async () => {
   getSessionRoleMock.mockResolvedValue(null);
   const result = await getBookingEditValues("booking-1");
