@@ -1,3 +1,5 @@
+import { Avatar } from "@/components/shared/avatar";
+import { Icon } from "@/components/shared/icon";
 import { tripStatusBadgeClassName } from "./trip-status";
 import type { BookingRowData } from "./booking-table";
 
@@ -20,9 +22,12 @@ export function CustomerBookingCard(props: {
       <div>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-base font-bold">
-              {booking.customerName.charAt(0).toUpperCase()}
-            </div>
+            <Avatar
+              name={booking.customerName}
+              avatarUrl={booking.customerAvatarUrl}
+              sizeClassName="w-12 h-12"
+              roundedClassName="rounded-2xl"
+            />
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 {booking.customerName}
@@ -39,7 +44,8 @@ export function CustomerBookingCard(props: {
           </span>
         </div>
         <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
-          <p>
+          <p className="flex items-center gap-1">
+            <Icon name="map-pin" className="w-3.5 h-3.5 text-sky-500" />
             <span className="font-semibold text-slate-800">
               {booking.destination}
             </span>{" "}
@@ -50,6 +56,11 @@ export function CustomerBookingCard(props: {
       </div>
       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
+          <Avatar
+            name={booking.managerName}
+            avatarUrl={booking.managerAvatarUrl}
+            sizeClassName="w-6 h-6"
+          />
           <span className="text-[11px] font-semibold text-slate-600">
             {booking.managerName}
           </span>

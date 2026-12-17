@@ -29,3 +29,20 @@ test("renders customer name, booking code, destination, and manager name; calls 
   await userEvent.click(screen.getByText("Open Profile"));
   expect(onOpen).toHaveBeenCalled();
 });
+
+test("renders a customer avatar and icon-prefixed detail rows", () => {
+  const { container } = render(
+    <CustomerBookingCard booking={baseBooking} onOpen={() => {}} />,
+  );
+  expect(container.querySelectorAll("svg").length).toBeGreaterThan(0);
+});
+
+test('renders without throwing when managerName is "Unassigned" and managerAvatarUrl is null', () => {
+  const booking: BookingRowData = {
+    ...baseBooking,
+    managerName: "Unassigned",
+    managerAvatarUrl: null,
+  };
+  render(<CustomerBookingCard booking={booking} onOpen={() => {}} />);
+  expect(screen.getByText("Unassigned")).not.toBeNull();
+});
