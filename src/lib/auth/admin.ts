@@ -126,3 +126,32 @@ export async function createUserWithRole(params: {
 
   return { id: authUserId };
 }
+
+/**
+ * Deletes a Supabase Auth user by id. Throws if Supabase returns an error.
+ */
+export async function deleteUserAccount(authUserId: string): Promise<void> {
+  const supabaseAdmin = createAdminClient();
+  const { error } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
+
+  if (error) {
+    throw new Error(`Failed to delete auth user: ${error.message}`);
+  }
+}
+
+/**
+ * Updates the email of a Supabase Auth user. Throws if Supabase returns an error.
+ */
+export async function updateUserEmail(
+  authUserId: string,
+  email: string
+): Promise<void> {
+  const supabaseAdmin = createAdminClient();
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(authUserId, {
+    email,
+  });
+
+  if (error) {
+    throw new Error(`Failed to update auth user email: ${error.message}`);
+  }
+}

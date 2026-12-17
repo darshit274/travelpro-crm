@@ -27,7 +27,8 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { user: { create: userCreateMock } },
 }));
 
-const { createUserWithRole } = await import("@/lib/auth/admin");
+const { createUserWithRole, deleteUserAccount, updateUserEmail } =
+  await import("@/lib/auth/admin");
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -140,4 +141,26 @@ test("createUserWithRole sets accountStatus to active on the password path", asy
       accountStatus: "active",
     },
   });
+});
+
+test("deleteUserAccount calls supabase auth.admin.deleteUser with the given id", async () => {
+  deleteUserMock.mockResolvedValue({ error: null });
+  await deleteUserAccount("user-1");
+  expect(deleteUserMock).toHaveBeenCalledWith("user-1");
+});
+
+test("deleteUserAccount throws when supabase returns an error", async () => {
+  deleteUserMock.mockResolvedValue({ error: { message: "boom" } });
+  await expect(deleteUserAccount("user-1")).rejects.toThrow("boom");
+});
+
+test("updateUserEmail calls supabase auth.admin.updateUserById with the new email", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: null });
+  await updateUserEmail("user-1", "new@example.com");
+  expect(updateUserByIdMock).toHaveBeenCalledWith("user-1", { email: "new@example.com" });
+});
+
+test("updateUserEmail throws when supabase returns an error", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: { message: "boom" } });
+  await expect(updateUserEmail("user-1", "new@example.com")).rejects.toThrow("boom");
 });
