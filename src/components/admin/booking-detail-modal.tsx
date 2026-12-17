@@ -6,6 +6,8 @@ import {
   reassignBookingManager,
   type BookingDetail,
 } from "@/app/(portal)/admin/actions";
+import { Avatar } from "@/components/shared/avatar";
+import { Icon } from "@/components/shared/icon";
 import { tripStatusBadgeClassName } from "./trip-status";
 
 const TIMELINE_DOT_CLASSNAME: Record<
@@ -93,36 +95,46 @@ export function BookingDetailModal(props: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
       <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-slate-900">
-                {detail?.customer.name ?? "Loading…"}
-              </h3>
-              {detail?.customer.accountStatus === "invited" ? (
-                <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700">
-                  Pending account setup
-                </span>
-              ) : null}
+          <div className="flex items-center gap-3">
+            {detail ? (
+              <Avatar
+                name={detail.customer.name}
+                avatarUrl={detail.customer.avatarUrl}
+                sizeClassName="w-12 h-12"
+                roundedClassName="rounded-2xl"
+              />
+            ) : null}
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-bold text-slate-900">
+                  {detail?.customer.name ?? "Loading…"}
+                </h3>
+                {detail?.customer.accountStatus === "invited" ? (
+                  <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700">
+                    Pending account setup
+                  </span>
+                ) : null}
+                {detail ? (
+                  <span
+                    className={`px-2.5 py-0.5 text-[11px] font-bold rounded-full ${tripStatusBadgeClassName(detail.tripStatus)}`}
+                  >
+                    {detail.tripStatus}
+                  </span>
+                ) : null}
+              </div>
               {detail ? (
-                <span
-                  className={`px-2.5 py-0.5 text-[11px] font-bold rounded-full ${tripStatusBadgeClassName(detail.tripStatus)}`}
-                >
-                  {detail.tripStatus}
-                </span>
+                <p className="text-xs text-slate-500">
+                  Booking #{detail.bookingCode} &bull; {detail.packageName}
+                </p>
               ) : null}
             </div>
-            {detail ? (
-              <p className="text-xs text-slate-500">
-                Booking #{detail.bookingCode} &bull; {detail.packageName}
-              </p>
-            ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
           >
-            Close
+            <Icon name="x" className="w-5 h-5" />
           </button>
         </div>
 
@@ -140,11 +152,26 @@ export function BookingDetailModal(props: {
                   Customer Details
                 </h4>
                 <div className="text-xs space-y-2 text-slate-700">
-                  <p>{detail.customer.email}</p>
-                  <p>{detail.customer.phone ?? "No phone on file"}</p>
-                  <p>{detail.guests}</p>
-                  <p className="font-bold text-emerald-700">
-                    {detail.totalPrice} &bull; {detail.paymentStatus}
+                  <p className="flex items-center gap-2">
+                    <Icon name="mail" className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{detail.customer.email}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Icon name="phone" className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{detail.customer.phone ?? "No phone on file"}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Icon name="users" className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{detail.guests}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Icon
+                      name="credit-card"
+                      className="w-3.5 h-3.5 text-slate-400"
+                    />
+                    <span className="font-bold text-emerald-700">
+                      {detail.totalPrice} &bull; {detail.paymentStatus}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -153,10 +180,17 @@ export function BookingDetailModal(props: {
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
                   Assigned Trip Manager
                 </h4>
-                <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    {detail.manager?.name ?? "Unassigned"}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    name={detail.manager?.name ?? "Unassigned"}
+                    avatarUrl={detail.manager?.avatarUrl ?? null}
+                    sizeClassName="w-10 h-10"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {detail.manager?.name ?? "Unassigned"}
+                    </p>
+                  </div>
                 </div>
                 <div className="pt-2 border-t border-sky-200/70">
                   <label className="block text-[10px] font-bold uppercase text-sky-700 mb-1">

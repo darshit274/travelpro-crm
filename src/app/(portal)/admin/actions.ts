@@ -26,8 +26,9 @@ export interface BookingDetail {
     email: string;
     phone: string | null;
     accountStatus: "invited" | "active";
+    avatarUrl: string | null;
   };
-  manager: { id: string; name: string } | null;
+  manager: { id: string; name: string; avatarUrl: string | null } | null;
   destination: string;
   packageName: string;
   startDate: string; // ISO
@@ -199,9 +200,14 @@ export async function getBookingDetail(
       email: booking.customer.email,
       phone: booking.customer.phone,
       accountStatus: booking.customer.accountStatus,
+      avatarUrl: booking.customer.avatarUrl,
     },
     manager: booking.manager
-      ? { id: booking.manager.id, name: booking.manager.name }
+      ? {
+          id: booking.manager.id,
+          name: booking.manager.name,
+          avatarUrl: booking.manager.avatarUrl,
+        }
       : null,
     destination: booking.destination,
     packageName: booking.packageName,

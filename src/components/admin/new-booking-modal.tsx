@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { createBooking } from "@/app/(portal)/admin/actions";
+import { Icon } from "@/components/shared/icon";
 import { branding } from "@/config/branding";
 
 /**
@@ -72,7 +73,7 @@ export function NewBookingModal(props: {
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100"
           >
-            Close
+            <Icon name="x" className="w-5 h-5" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
