@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/sign-out";
 import { branding } from "@/config/branding";
+import { Avatar } from "@/components/shared/avatar";
+import { Icon } from "@/components/shared/icon";
 import type { NavPage } from "@/config/nav";
 
 /**
@@ -34,72 +36,83 @@ export function PortalShell({
   const pageTitle = activePage?.label ?? branding.appName;
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <aside className="flex w-64 flex-shrink-0 flex-col border-r border-gray-200 bg-white">
-        <div className="flex items-center gap-2 border-b border-gray-200 p-4">
-          {branding.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={branding.logoUrl}
-              alt=""
-              width={32}
-              height={32}
-              className="h-8 w-8"
-            />
-          ) : null}
-          <div>
-            <p className="text-sm font-semibold text-gray-900">
-              {branding.appName}
-            </p>
-            <p className="text-xs text-gray-500">{badge}</p>
+    <div className="flex min-h-screen bg-slate-50">
+      <aside className="flex w-64 flex-col justify-between border-r border-slate-200 bg-white p-5">
+        <div>
+          <div className="mb-8 flex items-center gap-2.5 px-2">
+            {branding.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={branding.logoUrl}
+                alt=""
+                width={32}
+                height={32}
+                className="h-8 w-8"
+              />
+            ) : (
+              <div className="rounded-xl bg-sky-600 p-2 text-white">
+                <Icon name="compass" className="h-5 w-5" />
+              </div>
+            )}
+            <div>
+              <span className="block font-extrabold leading-none text-slate-900">
+                {branding.appName}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600">
+                {badge}
+              </span>
+            </div>
           </div>
+
+          <nav className="space-y-1.5">
+            {pages.map((page) => {
+              const isActive = pathname?.startsWith(page.href) ?? false;
+              return (
+                <Link
+                  key={page.id}
+                  href={page.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
+                    isActive
+                      ? "bg-sky-50 text-sky-700"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon name={page.icon} className="h-4 w-4" />
+                  <span>{page.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        <nav className="flex-1 space-y-1 p-2">
-          {pages.map((page) => {
-            const isActive = pathname?.startsWith(page.href) ?? false;
-            return (
-              <Link
-                key={page.id}
-                href={page.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
-                  isActive
-                    ? "font-medium"
-                    : "text-gray-700 hover:bg-gray-50"
-                }`}
-                style={
-                  isActive
-                    ? { backgroundColor: `${branding.primaryColor}1a`, color: branding.primaryColor }
-                    : undefined
-                }
+        <div className="border-t border-slate-100 pt-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-2.5">
+            <Avatar name={userName} sizeClassName="w-9 h-9" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-slate-900">{userName}</p>
+              <p className="truncate text-[11px] capitalize text-slate-500">{userRole}</p>
+            </div>
+            <form action={signOut}>
+              <button
+                type="submit"
+                title="Logout"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
               >
-                <span aria-hidden="true">{page.icon}</span>
-                <span>{page.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-gray-200 p-4">
-          <p className="text-sm font-medium text-gray-900">{userName}</p>
-          <p className="text-xs capitalize text-gray-500">{userRole}</p>
-          <form action={signOut} className="mt-3">
-            <button
-              type="submit"
-              className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Sign out
-            </button>
-          </form>
+                <Icon name="log-out" className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
 
       <div className="flex flex-1 flex-col">
-        <header className="border-b border-gray-200 bg-white px-6 py-4">
-          <h1 className="text-lg font-semibold text-gray-900">{pageTitle}</h1>
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-md lg:px-6">
+          <h1 className="truncate text-base font-extrabold text-slate-900 lg:text-lg">
+            {pageTitle}
+          </h1>
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );

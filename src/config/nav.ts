@@ -27,29 +27,29 @@ export const navConfig: Record<UserRole, RoleNav> = {
   admin: {
     badge: "Admin Portal",
     pages: [
-      { id: "overview", label: "Overview", href: "/admin/overview", icon: "📊" },
-      { id: "trips", label: "All Ongoing Trips", href: "/admin/trips", icon: "🧳" },
-      { id: "customers", label: "Customers & Bookings", href: "/admin/customers", icon: "👥" },
-      { id: "staff", label: "Trip Managers (Staff)", href: "/admin/staff", icon: "🧑‍💼" },
-      { id: "reports", label: "Revenue & Reports", href: "/admin/reports", icon: "💰" },
+      { id: "overview", label: "Overview", href: "/admin/overview", icon: "layout-dashboard" },
+      { id: "trips", label: "All Ongoing Trips", href: "/admin/trips", icon: "map" },
+      { id: "customers", label: "Customers & Bookings", href: "/admin/customers", icon: "users" },
+      { id: "staff", label: "Trip Managers (Staff)", href: "/admin/staff", icon: "user-check" },
+      { id: "reports", label: "Revenue & Reports", href: "/admin/reports", icon: "bar-chart-3" },
     ],
   },
   staff: {
     badge: "Staff Portal",
     pages: [
-      { id: "my-trips", label: "My Assigned Trips", href: "/staff/my-trips", icon: "🧳" },
-      { id: "checkpoints", label: "Today's Checkpoints", href: "/staff/checkpoints", icon: "📍" },
-      { id: "inbox", label: "Customer Inbox", href: "/staff/inbox", icon: "📥" },
-      { id: "vouchers", label: "Vouchers & Tickets", href: "/staff/vouchers", icon: "🎟️" },
+      { id: "my-trips", label: "My Assigned Trips", href: "/staff/my-trips", icon: "briefcase" },
+      { id: "checkpoints", label: "Today's Checkpoints", href: "/staff/checkpoints", icon: "calendar-check" },
+      { id: "inbox", label: "Customer Inbox", href: "/staff/inbox", icon: "message-square" },
+      { id: "vouchers", label: "Vouchers & Tickets", href: "/staff/vouchers", icon: "file-text" },
     ],
   },
   customer: {
     badge: "Customer Portal",
     pages: [
-      { id: "my-trip", label: "My Active Trip", href: "/customer/my-trip", icon: "✈️" },
-      { id: "itinerary", label: "Daily Itinerary", href: "/customer/itinerary", icon: "🗓️" },
-      { id: "wallet", label: "Tickets & Vouchers", href: "/customer/wallet", icon: "🎟️" },
-      { id: "manager", label: "My Trip Manager", href: "/customer/manager", icon: "🧑‍💼" },
+      { id: "my-trip", label: "My Active Trip", href: "/customer/my-trip", icon: "plane" },
+      { id: "itinerary", label: "Daily Itinerary", href: "/customer/itinerary", icon: "calendar-days" },
+      { id: "wallet", label: "Tickets & Vouchers", href: "/customer/wallet", icon: "ticket" },
+      { id: "manager", label: "My Trip Manager", href: "/customer/manager", icon: "headphones" },
     ],
   },
 };
