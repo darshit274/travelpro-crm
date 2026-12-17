@@ -54,6 +54,7 @@ test("YTD revenue and average booking value only count Paid in Full and Partiall
   expect(screen.getByText("Swiss Alps")).toBeInTheDocument();
   // Maldives' only booking is Pending, so it is excluded from Top Destinations' revenue totals.
   expect(screen.queryByText("Maldives")).not.toBeInTheDocument();
+  expect(screen.getByText("Export CSV")).toBeInTheDocument();
 });
 
 test("renders $0 with zero bookings, not NaN", async () => {
