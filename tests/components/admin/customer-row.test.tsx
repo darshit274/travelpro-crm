@@ -12,6 +12,22 @@ test("renders the customer's name, email, and booking count", () => {
   expect(screen.getByText(/3/)).toBeInTheDocument();
 });
 
+test("pluralizes the booking count chip for counts other than 1", () => {
+  render(<CustomerRow customer={{ ...baseCustomer, bookingCount: 3 }} onView={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  expect(screen.getByText("3 bookings")).toBeInTheDocument();
+});
+
+test("uses the singular form of the booking count chip when bookingCount is 1", () => {
+  render(<CustomerRow customer={{ ...baseCustomer, bookingCount: 1 }} onView={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  expect(screen.getByText("1 booking")).toBeInTheDocument();
+  expect(screen.queryByText("1 bookings")).not.toBeInTheDocument();
+});
+
+test("uses the plural form of the booking count chip when bookingCount is 0", () => {
+  render(<CustomerRow customer={{ ...baseCustomer, bookingCount: 0 }} onView={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  expect(screen.getByText("0 bookings")).toBeInTheDocument();
+});
+
 test("shows a Pending account setup badge when accountStatus is invited", () => {
   render(<CustomerRow customer={{ ...baseCustomer, accountStatus: "invited" }} onView={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
   expect(screen.getByText("Pending account setup")).toBeInTheDocument();

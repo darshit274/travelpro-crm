@@ -52,7 +52,7 @@ export function CustomerRow(props: {
       </div>
       <div className="flex items-center gap-1.5">
         <span className="px-3 py-1 bg-sky-50 text-sky-700 rounded-xl text-xs font-bold">
-          {customer.bookingCount} bookings
+          {customer.bookingCount} booking{customer.bookingCount === 1 ? "" : "s"}
         </span>
         <button
           type="button"
