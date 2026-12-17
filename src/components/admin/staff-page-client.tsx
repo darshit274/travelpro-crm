@@ -56,6 +56,8 @@ export function StaffPageClient(props: {
       }
       setDeletingStaffId(null);
       router.refresh();
+    } catch {
+      setDeleteError("Something went wrong. Try again.");
     } finally {
       setIsDeleting(false);
     }

@@ -39,3 +39,17 @@ test("deleting a staff member calls deleteUser with that staff member's id and r
   await waitFor(() => expect(deleteUserMock).toHaveBeenCalledWith("s1"));
   await waitFor(() => expect(refreshMock).toHaveBeenCalled());
 });
+
+test("shows a generic error when deleteUser rejects outright (network/server failure)", async () => {
+  deleteUserMock.mockRejectedValue(new Error("network down"));
+  render(
+    <StaffPageClient staff={[baseStaff]} assignedBookingsByStaffId={{}} />
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: /delete/i }));
+
+  const confirmButtons = screen.getAllByRole("button", { name: "Delete" });
+  await userEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+  expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+});

@@ -59,3 +59,15 @@ test("deleting a booking calls deleteBooking and refreshes the router on success
   await waitFor(() => expect(deleteBookingMock).toHaveBeenCalledWith("b1"));
   await waitFor(() => expect(refreshMock).toHaveBeenCalled());
 });
+
+test("shows a generic error when deleteBooking rejects outright (network/server failure)", async () => {
+  deleteBookingMock.mockRejectedValue(new Error("network down"));
+  render(<AdminPageClient bookings={[baseBooking]} managers={[]} />);
+
+  await userEvent.click(screen.getByRole("button", { name: /delete/i }));
+
+  const confirmButtons = screen.getAllByRole("button", { name: "Delete" });
+  await userEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+  expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+});

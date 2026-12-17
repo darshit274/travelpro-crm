@@ -66,6 +66,8 @@ export function AdminPageClient(props: {
       }
       setDeletingBookingId(null);
       router.refresh();
+    } catch {
+      setDeleteError("Something went wrong. Try again.");
     } finally {
       setIsDeleting(false);
     }
