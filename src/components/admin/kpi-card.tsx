@@ -1,4 +1,4 @@
-import { Icon } from "@/components/shared/icon";
+import { Icon, type IconName } from "@/components/shared/icon";
 
 /**
  * Small presentational KPI stat card for the admin overview page. Matches
@@ -10,7 +10,7 @@ export function KpiCard(props: {
   title: string;
   value: string;
   subtitle: string;
-  icon: string;
+  icon: IconName;
   colorClassName: string;
 }) {
   const { title, value, subtitle, icon, colorClassName } = props;

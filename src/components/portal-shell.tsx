@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/actions/sign-out";
 import { branding } from "@/config/branding";
 import { Avatar } from "@/components/shared/avatar";
@@ -29,12 +30,14 @@ export function PortalShell({
   badge,
   pages,
   userName,
+  userAvatarUrl,
   userRole,
   children,
 }: {
   badge: string;
   pages: NavPage[];
   userName: string;
+  userAvatarUrl?: string | null;
   userRole: string;
   children: React.ReactNode;
 }): JSX.Element {
@@ -44,18 +47,54 @@ export function PortalShell({
   const activePage = pages.find((page) => pathname?.startsWith(page.href));
   const pageTitle = activePage?.label ?? branding.appName;
   const showSearch = SEARCHABLE_PATHS.includes(pathname ?? "");
-  const searchValue = searchParams?.get("q") ?? "";
+  const searchParamValue = searchParams?.get("q") ?? "";
+
+  // The search input is buffered in local state rather than controlled
+  // directly by `searchParams.get("q")`. `router.replace`/`push` are async
+  // transitions — `useSearchParams` only reflects the new value once that
+  // transition resolves server-side — so a directly-controlled input would
+  // get reset to the stale value after every fast keystroke, corrupting
+  // what the user typed. The URL update (and the server-filtered list that
+  // depends on it) is debounced ~300ms behind the local, instant-feeling
+  // input, and uses `router.replace` (not `push`) so it doesn't grow
+  // browser history on every keystroke.
+  const [searchValue, setSearchValue] = useState(searchParamValue);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Re-sync local state when `q` changes from outside this input — e.g.
+  // browser back/forward, or landing on a different searchable page.
+  useEffect(() => {
+    setSearchValue(searchParamValue);
+  }, [searchParamValue]);
+
+  // Clear any pending debounce on unmount so it doesn't fire after the
+  // component is gone.
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, []);
 
   function handleSearchChange(event: React.ChangeEvent<HTMLInputElement>): void {
     const value = event.target.value;
-    const params = new URLSearchParams(searchParams?.toString() ?? "");
-    if (value) {
-      params.set("q", value);
-    } else {
-      params.delete("q");
+    setSearchValue(value);
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
     }
-    const queryString = params.toString();
-    router.push(`${pathname ?? ""}${queryString ? `?${queryString}` : ""}`);
+
+    debounceRef.current = setTimeout(() => {
+      const params = new URLSearchParams(searchParams?.toString() ?? "");
+      if (value) {
+        params.set("q", value);
+      } else {
+        params.delete("q");
+      }
+      const queryString = params.toString();
+      router.replace(`${pathname ?? ""}${queryString ? `?${queryString}` : ""}`);
+    }, 300);
   }
 
   return (
@@ -111,7 +150,7 @@ export function PortalShell({
 
         <div className="border-t border-slate-100 pt-4">
           <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-2.5">
-            <Avatar name={userName} sizeClassName="w-9 h-9" />
+            <Avatar name={userName} avatarUrl={userAvatarUrl} sizeClassName="w-9 h-9" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-slate-900">{userName}</p>
               <p className="truncate text-[11px] capitalize text-slate-500">{userRole}</p>

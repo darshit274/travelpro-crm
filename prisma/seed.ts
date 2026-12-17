@@ -149,7 +149,7 @@ async function main() {
   for (const email of DEMO_AVATAR_EMAILS) {
     const result = await prisma.user.updateMany({
       where: { email, avatarUrl: null },
-      data: { avatarUrl: `https://i.pravatar.cc/100?u=${email}` },
+      data: { avatarUrl: `https://i.pravatar.cc/100?u=${encodeURIComponent(email)}` },
     });
 
     if (result.count > 0) {

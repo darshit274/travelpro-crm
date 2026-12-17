@@ -32,6 +32,12 @@ export default async function Page({
     : null;
   const q = parseSearchQuery(searchParams.q);
 
+  // Preserve the current `q` param when building each status chip's href,
+  // the same way the search box (which lives in `PortalShell`) already
+  // preserves `status` when `q` changes — otherwise clicking a status chip
+  // after searching would silently clear the search term.
+  const chipQueryString = q ? `&q=${encodeURIComponent(q)}` : "";
+
   const statusFilter = activeStatus ? { tripStatus: activeStatus } : undefined;
   const searchFilter = q ? bookingSearchFilter(q) : undefined;
   const where =
@@ -59,7 +65,7 @@ export default async function Page({
       headerExtra={
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/admin/trips"
+            href={`/admin/trips${q ? `?q=${encodeURIComponent(q)}` : ""}`}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
               activeStatus === null
                 ? "bg-slate-900 text-white"
@@ -71,7 +77,7 @@ export default async function Page({
           {TRIP_STATUS_FILTERS.map((filter) => (
             <Link
               key={filter}
-              href={`/admin/trips?status=${encodeURIComponent(filter)}`}
+              href={`/admin/trips?status=${encodeURIComponent(filter)}${chipQueryString}`}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
                 activeStatus === filter
                   ? "bg-slate-900 text-white"

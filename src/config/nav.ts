@@ -1,4 +1,5 @@
 import type { UserRole } from "@/lib/auth/roles";
+import type { IconName } from "@/components/shared/icon";
 
 /**
  * One entry in a portal's sidebar navigation.
@@ -7,7 +8,7 @@ export interface NavPage {
   id: string;
   label: string;
   href: string;
-  icon: string;
+  icon: IconName;
 }
 
 export interface RoleNav {

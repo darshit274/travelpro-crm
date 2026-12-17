@@ -35,7 +35,7 @@ export default async function PortalLayout({
 
   const profile = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { name: true },
+    select: { name: true, avatarUrl: true },
   });
 
   const { badge, pages } = navConfig[role];
@@ -45,6 +45,7 @@ export default async function PortalLayout({
       badge={badge}
       pages={pages}
       userName={profile?.name ?? user.email ?? "Unknown user"}
+      userAvatarUrl={profile?.avatarUrl}
       userRole={role}
     >
       {children}

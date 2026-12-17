@@ -137,6 +137,26 @@ test("a repeated q param (array value) does not throw and falls back to the unfi
   );
 });
 
+test("status filter chip hrefs preserve the current q param", async () => {
+  userFindManyMock.mockResolvedValue([]);
+  bookingFindManyMock.mockResolvedValue([upcomingBooking]);
+
+  const page = await Page({ searchParams: { q: "Marcus" } });
+  const { container } = render(page);
+
+  const upcomingChip = Array.from(container.querySelectorAll("a")).find(
+    (link) => link.textContent === "Upcoming"
+  );
+  expect(upcomingChip?.getAttribute("href")).toBe(
+    "/admin/trips?status=Upcoming&q=Marcus"
+  );
+
+  const allChip = Array.from(container.querySelectorAll("a")).find(
+    (link) => link.textContent === "All"
+  );
+  expect(allChip?.getAttribute("href")).toBe("/admin/trips?q=Marcus");
+});
+
 test("combines status and q filters via AND when both are present", async () => {
   userFindManyMock.mockResolvedValue([]);
   bookingFindManyMock.mockResolvedValue([upcomingBooking]);

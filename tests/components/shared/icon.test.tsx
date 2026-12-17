@@ -8,7 +8,13 @@ test("renders the matching lucide icon for a known kebab-case name", () => {
 });
 
 test("renders nothing for an unknown icon name", () => {
-  const { container } = render(<Icon name="not-a-real-icon" />);
+  // `name` is typed as the exact union of recognized icon names, so a
+  // bad value only reaches `Icon` by bypassing the type system (e.g. data
+  // from an untyped source) — simulate that here with a type assertion,
+  // while still confirming the runtime fallback doesn't crash.
+  const { container } = render(
+    <Icon name={"not-a-real-icon" as unknown as Parameters<typeof Icon>[0]["name"]} />,
+  );
   expect(container.firstChild).toBeNull();
 });
 
