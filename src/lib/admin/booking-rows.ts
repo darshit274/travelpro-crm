@@ -24,8 +24,8 @@ export type BookingWithRelations = {
   endDate: Date;
   tripStatus: string;
   paymentStatus: string;
-  customer: { name: string; accountStatus: string };
-  manager: { name: string } | null;
+  customer: { name: string; accountStatus: string; avatarUrl: string | null };
+  manager: { name: string; avatarUrl: string | null } | null;
 };
 
 export function toBookingRowData(booking: BookingWithRelations): BookingRowData {
@@ -33,10 +33,12 @@ export function toBookingRowData(booking: BookingWithRelations): BookingRowData 
     id: booking.id,
     bookingCode: booking.bookingCode,
     customerName: booking.customer.name,
+    customerAvatarUrl: booking.customer.avatarUrl,
     destination: booking.destination,
     packageName: booking.packageName,
     dates: formatDateRange(booking.startDate, booking.endDate),
     managerName: booking.manager?.name ?? "Unassigned",
+    managerAvatarUrl: booking.manager?.avatarUrl ?? null,
     tripStatus: booking.tripStatus,
     paymentStatus: booking.paymentStatus,
     pendingAccountSetup: booking.customer.accountStatus === "invited",

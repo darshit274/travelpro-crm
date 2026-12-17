@@ -1,13 +1,16 @@
+import { Avatar } from "@/components/shared/avatar";
 import { tripStatusBadgeClassName } from "./trip-status";
 
 export interface BookingRowData {
   id: string;
   bookingCode: string;
   customerName: string;
+  customerAvatarUrl: string | null;
   destination: string;
   packageName: string;
   dates: string; // pre-formatted, e.g. "Jan 10 - Jan 17"
   managerName: string;
+  managerAvatarUrl: string | null;
   tripStatus: string;
   paymentStatus: string;
   pendingAccountSetup: boolean;
@@ -44,6 +47,7 @@ export function BookingTable(props: {
             <th className="py-3.5 px-6 font-bold">Dates</th>
             <th className="py-3.5 px-6 font-bold">Managed By</th>
             <th className="py-3.5 px-6 font-bold">Status</th>
+            <th className="py-3.5 px-6 font-bold" />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -54,19 +58,28 @@ export function BookingTable(props: {
               className="hover:bg-sky-50/40 cursor-pointer transition"
             >
               <td className="py-4 px-6">
-                <div className="flex items-center gap-2">
-                  <p className="font-bold text-slate-900 text-xs">
-                    {booking.customerName}
-                  </p>
-                  {booking.pendingAccountSetup ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">
-                      Pending account setup
-                    </span>
-                  ) : null}
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    name={booking.customerName}
+                    avatarUrl={booking.customerAvatarUrl}
+                    sizeClassName="w-10 h-10"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-slate-900 text-xs">
+                        {booking.customerName}
+                      </p>
+                      {booking.pendingAccountSetup ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">
+                          Pending account setup
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      #{booking.bookingCode}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  #{booking.bookingCode}
-                </p>
               </td>
               <td className="py-4 px-6">
                 <p className="font-bold text-slate-800 text-xs">
@@ -80,9 +93,16 @@ export function BookingTable(props: {
                 <p className="text-xs text-slate-600">{booking.dates}</p>
               </td>
               <td className="py-4 px-6">
-                <p className="text-xs font-bold text-slate-800">
-                  {booking.managerName}
-                </p>
+                <div className="flex items-center gap-2">
+                  <Avatar
+                    name={booking.managerName}
+                    avatarUrl={booking.managerAvatarUrl}
+                    sizeClassName="w-7 h-7"
+                  />
+                  <p className="text-xs font-bold text-slate-800">
+                    {booking.managerName}
+                  </p>
+                </div>
               </td>
               <td className="py-4 px-6">
                 <span
@@ -93,6 +113,18 @@ export function BookingTable(props: {
                 <p className="text-[11px] text-slate-500">
                   {booking.paymentStatus}
                 </p>
+              </td>
+              <td className="py-4 px-6 text-right">
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelectBooking(booking.id);
+                  }}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 rounded-xl text-xs font-bold transition"
+                >
+                  Inspect
+                </button>
               </td>
             </tr>
           ))}
