@@ -134,12 +134,14 @@ export default async function Page(): Promise<JSX.Element> {
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <div className="flex justify-end mb-2">
-            <button className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5">
-              <Icon name="download" className="w-3.5 h-3.5" /> Export CSV
-            </button>
-          </div>
-          <RevenueChart months={months} />
+          <RevenueChart
+            months={months}
+            headerExtra={
+              <button className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5">
+                <Icon name="download" className="w-3.5 h-3.5" /> Export CSV
+              </button>
+            }
+          />
         </div>
         <TopDestinations destinations={destinations} />
       </div>

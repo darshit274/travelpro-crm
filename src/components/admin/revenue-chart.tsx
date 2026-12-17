@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * Simple CSS-bar monthly revenue chart for the admin Reports page. Matches
  * the prototype's inline bar-chart markup (gradient bars, bottom-aligned,
@@ -8,15 +10,21 @@ function formatAmount(amount: number): string {
   return `$${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-export function RevenueChart(props: { months: Array<{ label: string; amount: number }> }) {
-  const { months } = props;
+export function RevenueChart(props: {
+  months: Array<{ label: string; amount: number }>;
+  headerExtra?: ReactNode;
+}) {
+  const { months, headerExtra } = props;
   const maxAmount = Math.max(1, ...months.map((month) => month.amount));
 
   return (
     <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-      <div className="mb-6">
-        <h3 className="text-sm font-bold text-slate-900">Monthly Booking Revenue</h3>
-        <p className="text-xs text-slate-500">Confirmed &amp; paid travel packages</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">Monthly Booking Revenue</h3>
+          <p className="text-xs text-slate-500">Confirmed &amp; paid travel packages</p>
+        </div>
+        {headerExtra}
       </div>
       <div className="h-56 flex items-end justify-between gap-3 pt-4 px-2">
         {months.map((month) => (
