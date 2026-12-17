@@ -7,90 +7,89 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: routerRefreshMock }),
 }));
 
-const bookingFindManyMock = vi.fn();
 const userFindManyMock = vi.fn();
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    booking: { findMany: bookingFindManyMock },
     user: { findMany: userFindManyMock },
   },
 }));
 
 const { default: Page } = await import("@/app/(portal)/admin/customers/page");
 
-const sarahBooking = {
-  id: "b1",
-  bookingCode: "TP-1",
-  customer: { name: "Sarah Jenkins", accountStatus: "active" },
-  manager: null,
-  destination: "Bali",
-  packageName: "Luxury Escape",
-  startDate: new Date("2026-01-10"),
-  endDate: new Date("2026-01-17"),
-  tripStatus: "In Progress",
-  paymentStatus: "Paid in Full",
+const sarah = {
+  id: "c1",
+  name: "Sarah Jenkins",
+  email: "sarah@example.com",
+  avatarUrl: null,
+  accountStatus: "active",
+  _count: { bookingsAsCustomer: 2 },
 };
 
-const marcusBooking = {
-  id: "b2",
-  bookingCode: "TP-2",
-  customer: { name: "Marcus Lee", accountStatus: "active" },
-  manager: null,
-  destination: "Tokyo",
-  packageName: "City Explorer",
-  startDate: new Date("2026-03-01"),
-  endDate: new Date("2026-03-10"),
-  tripStatus: "Upcoming",
-  paymentStatus: "Unpaid",
+const marcus = {
+  id: "c2",
+  name: "Marcus Lee",
+  email: "marcus@example.com",
+  avatarUrl: null,
+  accountStatus: "invited",
+  _count: { bookingsAsCustomer: 0 },
 };
+
+const staffMember = { id: "s1", name: "Elena Rostova" };
 
 afterEach(() => {
   vi.clearAllMocks();
   cleanup();
 });
 
-test("shows all bookings when q is empty, whitespace-only, or absent", async () => {
-  userFindManyMock.mockResolvedValue([]);
-  bookingFindManyMock.mockResolvedValue([sarahBooking, marcusBooking]);
+test("shows one row per customer when q is empty, whitespace-only, or absent", async () => {
+  userFindManyMock.mockImplementation((args: { where?: { role?: string } }) =>
+    Promise.resolve(args?.where?.role === "staff" ? [staffMember] : [sarah, marcus])
+  );
 
   const page = await Page({ searchParams: { q: "   " } });
   const result = render(page);
 
   expect(result.getByText("Sarah Jenkins")).toBeInTheDocument();
   expect(result.getByText("Marcus Lee")).toBeInTheDocument();
-  expect(bookingFindManyMock).toHaveBeenCalledWith(
-    expect.objectContaining({ where: undefined })
+  expect(result.getByText("2 bookings")).toBeInTheDocument();
+  expect(result.getByText("0 bookings")).toBeInTheDocument();
+  expect(userFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({ where: { role: "customer" } })
   );
 });
 
-test("a q matching one booking's customer name returns only that booking", async () => {
-  userFindManyMock.mockResolvedValue([]);
-  bookingFindManyMock.mockResolvedValue([sarahBooking]);
+test("a q matching one customer's name returns only that customer", async () => {
+  userFindManyMock.mockImplementation((args: { where?: { role?: string } }) =>
+    Promise.resolve(args?.where?.role === "staff" ? [staffMember] : [sarah])
+  );
 
   const page = await Page({ searchParams: { q: "Sarah" } });
   const result = render(page);
 
   expect(result.getByText("Sarah Jenkins")).toBeInTheDocument();
   expect(result.queryByText("Marcus Lee")).not.toBeInTheDocument();
-  expect(bookingFindManyMock).toHaveBeenCalledWith(
+  expect(userFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({
       where: {
+        role: "customer",
         OR: [
-          { customer: { name: { contains: "Sarah", mode: "insensitive" } } },
-          { destination: { contains: "Sarah", mode: "insensitive" } },
-          { bookingCode: { contains: "Sarah", mode: "insensitive" } },
+          { name: { contains: "Sarah", mode: "insensitive" } },
+          { email: { contains: "Sarah", mode: "insensitive" } },
         ],
       },
     })
   );
 });
 
-test("a q matching nothing shows an empty state, not a crash", async () => {
-  userFindManyMock.mockResolvedValue([]);
-  bookingFindManyMock.mockResolvedValue([]);
+test("a q matching no customers shows a customer-specific empty state, not a crash", async () => {
+  userFindManyMock.mockImplementation((args: { where?: { role?: string } }) =>
+    Promise.resolve(args?.where?.role === "staff" ? [staffMember] : [])
+  );
 
   const page = await Page({ searchParams: { q: "nonexistent" } });
   const result = render(page);
 
-  expect(result.getByText("No customer bookings yet.")).toBeInTheDocument();
+  expect(
+    result.getByText("No customers match your search.")
+  ).toBeInTheDocument();
 });

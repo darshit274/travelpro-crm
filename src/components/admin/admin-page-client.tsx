@@ -21,14 +21,6 @@ import { EditBookingModal } from "./edit-booking-modal";
  * puts its own extra content (e.g. the Overview page's `ManagerWorkload`
  * widget).
  *
- * The booking-list presentation itself is swappable via `renderBookings`:
- * when omitted (Overview, Trips), the default `<BookingTable>` renders
- * exactly as before. When provided (Customers & Bookings' card grid), it's
- * called with the same `bookings` array and the same internal
- * `onSelectBooking` handler `BookingTable` would otherwise receive, so a
- * page can swap in its own list markup while still sharing this
- * component's single `BookingDetailModal`/`NewBookingModal` instances.
- *
  * `headerExtra` lets a page render extra content (e.g. filter chips) to the
  * left of the "New Booking" button, inside the same header row. When
  * omitted, the row renders exactly as before (button right-aligned, via
@@ -39,10 +31,6 @@ export function AdminPageClient(props: {
   managers: Array<{ id: string; name: string }>;
   newBookingButtonLabel?: string;
   headerExtra?: React.ReactNode;
-  renderBookings?: (
-    bookings: BookingRowData[],
-    onSelectBooking: (bookingId: string) => void
-  ) => React.ReactNode;
   children?: React.ReactNode;
 }): JSX.Element {
   const {
@@ -50,7 +38,6 @@ export function AdminPageClient(props: {
     managers,
     newBookingButtonLabel = "New Booking",
     headerExtra,
-    renderBookings,
     children,
   } = props;
   const router = useRouter();
@@ -99,16 +86,12 @@ export function AdminPageClient(props: {
             {newBookingButtonLabel}
           </button>
         </div>
-        {renderBookings ? (
-          renderBookings(bookings, setSelectedBookingId)
-        ) : (
-          <BookingTable
-            bookings={bookings}
-            onSelectBooking={setSelectedBookingId}
-            onEditBooking={setEditingBookingId}
-            onDeleteBooking={setDeletingBookingId}
-          />
-        )}
+        <BookingTable
+          bookings={bookings}
+          onSelectBooking={setSelectedBookingId}
+          onEditBooking={setEditingBookingId}
+          onDeleteBooking={setDeletingBookingId}
+        />
       </div>
 
       {children}
