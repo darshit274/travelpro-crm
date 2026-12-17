@@ -63,7 +63,7 @@ model Booking {
   id            String   @id @default(uuid()) @db.Uuid
   bookingCode   String   @unique @map("booking_code")
   customerId    String   @db.Uuid
-  customer      User     @relation("CustomerBookings", fields: [customerId], references: [id])
+  customer      User     @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Cascade)
   managerId     String?  @db.Uuid
   manager       User?    @relation("ManagerBookings", fields: [managerId], references: [id])
   destination   String
@@ -89,7 +89,7 @@ model Booking {
 model ItineraryItem {
   id        String         @id @default(uuid()) @db.Uuid
   bookingId String         @db.Uuid
-  booking   Booking        @relation(fields: [bookingId], references: [id])
+  booking   Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   dayNumber Int            @map("day_number")
   dateTime  DateTime       @map("date_time")
   title     String
@@ -103,9 +103,9 @@ model ItineraryItem {
 model Checkpoint {
   id              String   @id @default(uuid()) @db.Uuid
   bookingId       String   @db.Uuid
-  booking         Booking  @relation(fields: [bookingId], references: [id])
+  booking         Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   staffId         String   @db.Uuid
-  staff           User     @relation(fields: [staffId], references: [id])
+  staff           User     @relation(fields: [staffId], references: [id], onDelete: Cascade)
   scheduledTime   DateTime
   taskDescription String
   isCompleted     Boolean  @default(false)
@@ -116,12 +116,12 @@ model Checkpoint {
 model Document {
   id         String       @id @default(uuid()) @db.Uuid
   bookingId  String       @db.Uuid
-  booking    Booking      @relation(fields: [bookingId], references: [id])
+  booking    Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   type       DocumentType
   title      String
   fileUrl    String       @map("file_url")
   uploadedBy String       @db.Uuid
-  uploader   User         @relation(fields: [uploadedBy], references: [id])
+  uploader   User         @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
   createdAt  DateTime     @default(now())
 
   @@map("documents")
@@ -130,11 +130,11 @@ model Document {
 model Message {
   id          String   @id @default(uuid()) @db.Uuid
   bookingId   String   @db.Uuid
-  booking     Booking  @relation(fields: [bookingId], references: [id])
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   senderId    String   @db.Uuid
-  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
   receiverId  String   @db.Uuid
-  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
   messageText String
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
@@ -145,7 +145,7 @@ model Message {
 model Payment {
   id           String    @id @default(uuid()) @db.Uuid
   bookingId    String    @db.Uuid
-  booking      Booking   @relation(fields: [bookingId], references: [id])
+  booking      Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   amount       Decimal   @db.Decimal(10, 2)
   currency     String    @default("USD")
   gatewayTxnId String?
