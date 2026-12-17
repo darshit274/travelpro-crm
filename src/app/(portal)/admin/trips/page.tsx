@@ -43,38 +43,37 @@ export default async function Page({
   const managers = staff.map((member) => ({ id: member.id, name: member.name }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/admin/trips"
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-            activeStatus === null
-              ? "bg-slate-900 text-white"
-              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-          }`}
-        >
-          All
-        </Link>
-        {TRIP_STATUS_FILTERS.map((filter) => (
+    <AdminPageClient
+      bookings={bookingRows}
+      managers={managers}
+      newBookingButtonLabel="Add Trip Booking"
+      headerExtra={
+        <div className="flex flex-wrap gap-2">
           <Link
-            key={filter}
-            href={`/admin/trips?status=${encodeURIComponent(filter)}`}
+            href="/admin/trips"
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-              activeStatus === filter
+              activeStatus === null
                 ? "bg-slate-900 text-white"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            {filter}
+            All
           </Link>
-        ))}
-      </div>
-
-      <AdminPageClient
-        bookings={bookingRows}
-        managers={managers}
-        newBookingButtonLabel="Add Trip Booking"
-      />
-    </div>
+          {TRIP_STATUS_FILTERS.map((filter) => (
+            <Link
+              key={filter}
+              href={`/admin/trips?status=${encodeURIComponent(filter)}`}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                activeStatus === filter
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              {filter}
+            </Link>
+          ))}
+        </div>
+      }
+    />
   );
 }
