@@ -13,7 +13,11 @@ import { InviteStaffForm } from "@/components/admin/invite-staff-form";
 export default async function Page(): Promise<JSX.Element> {
   const staff = await prisma.user.findMany({
     where: { role: "staff" },
-    include: { bookingsAsManager: { select: { id: true, destination: true, customer: { select: { name: true } } } } },
+    include: {
+      bookingsAsManager: {
+        select: { id: true, bookingCode: true, destination: true, customer: { select: { name: true } } },
+      },
+    },
     orderBy: { name: "asc" },
   });
 
@@ -36,9 +40,11 @@ export default async function Page(): Promise<JSX.Element> {
                 status: member.status,
                 rating: member.rating,
                 capacity: member.capacity,
+                avatarUrl: member.avatarUrl,
               }}
               assignedBookings={member.bookingsAsManager.map((booking) => ({
                 id: booking.id,
+                bookingCode: booking.bookingCode,
                 customerName: booking.customer.name,
                 destination: booking.destination,
               }))}

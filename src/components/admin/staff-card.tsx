@@ -1,6 +1,8 @@
+import { Avatar } from "@/components/shared/avatar";
+
 /**
  * Admin trip-manager (staff) card, matching the prototype's
- * `renderAdminStaff` card layout (avatar initial, name, status badge,
+ * `renderAdminStaff` card layout (avatar, name, status badge,
  * region/rating line, capacity usage, and a list of currently-managed
  * trips, or an "Available for new trip assignments" empty state).
  *
@@ -16,8 +18,14 @@ export function StaffCard(props: {
     status: string | null;
     rating: number | null;
     capacity: number | null;
+    avatarUrl: string | null;
   };
-  assignedBookings: Array<{ id: string; customerName: string; destination: string }>;
+  assignedBookings: Array<{
+    id: string;
+    bookingCode: string;
+    customerName: string;
+    destination: string;
+  }>;
 }): JSX.Element {
   const { staff, assignedBookings } = props;
 
@@ -32,9 +40,12 @@ export function StaffCard(props: {
     <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg font-bold">
-            {staff.name.charAt(0).toUpperCase()}
-          </div>
+          <Avatar
+            name={staff.name}
+            avatarUrl={staff.avatarUrl}
+            sizeClassName="w-14 h-14"
+            roundedClassName="rounded-2xl"
+          />
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-slate-900">{staff.name}</h3>
@@ -73,6 +84,7 @@ export function StaffCard(props: {
                 {booking.customerName}{" "}
                 <span className="font-normal text-slate-400">• {booking.destination}</span>
               </span>
+              <span className="text-[10px] font-bold text-sky-600">#{booking.bookingCode}</span>
             </div>
           ))
         ) : (

@@ -12,8 +12,11 @@ test("renders staff name, region, status, rating, capacity usage, and assigned t
         status: "Online",
         rating: 4.9,
         capacity: 5,
+        avatarUrl: null,
       }}
-      assignedBookings={[{ id: "b1", customerName: "Sarah Jenkins", destination: "Bali" }]}
+      assignedBookings={[
+        { id: "b1", bookingCode: "TP-00001", customerName: "Sarah Jenkins", destination: "Bali" },
+      ]}
     />,
   );
   expect(screen.getByText("Elena Rostova")).toBeInTheDocument();
@@ -35,6 +38,7 @@ test("renders 'Unassigned' for a null region and 'Not yet rated' for a null rati
         status: "Online",
         rating: null,
         capacity: 5,
+        avatarUrl: null,
       }}
       assignedBookings={[]}
     />,
@@ -42,4 +46,39 @@ test("renders 'Unassigned' for a null region and 'Not yet rated' for a null rati
   expect(screen.getByText("Unassigned")).toBeInTheDocument();
   expect(screen.getByText("Not yet rated")).toBeInTheDocument();
   expect(screen.getByText("Available for new trip assignments")).toBeInTheDocument();
+});
+
+test("prefers a real avatar photo over the initial when avatarUrl is set", () => {
+  const staff = {
+    id: "s1",
+    name: "Elena Rostova",
+    region: null,
+    status: null,
+    rating: null,
+    capacity: null,
+    avatarUrl: "https://example.com/e.png",
+  };
+  const { container } = render(<StaffCard staff={staff} assignedBookings={[]} />);
+  expect(container.querySelector("img")?.getAttribute("src")).toBe("https://example.com/e.png");
+});
+
+test("shows the booking id tag on each managed-trip row", () => {
+  const staff = {
+    id: "s1",
+    name: "Elena Rostova",
+    region: null,
+    status: null,
+    rating: null,
+    capacity: null,
+    avatarUrl: null,
+  };
+  render(
+    <StaffCard
+      staff={staff}
+      assignedBookings={[
+        { id: "b1", bookingCode: "TP-00001", customerName: "Sarah Jenkins", destination: "Bali" },
+      ]}
+    />,
+  );
+  expect(screen.getByText("#TP-00001")).not.toBeNull();
 });
