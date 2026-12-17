@@ -73,6 +73,8 @@ export function CustomersPageClient(props: {
       }
       setDeletingCustomerId(null);
       router.refresh();
+    } catch {
+      setDeleteError("Something went wrong. Try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -120,15 +122,20 @@ export function CustomersPageClient(props: {
           router.refresh();
         }}
       />
-      <BookingDetailModal
-        bookingId={selectedBookingId}
-        onClose={() => setSelectedBookingId(null)}
-        managers={managers}
-      />
       <CustomerProfileModal
         customerId={viewingCustomerId}
         onClose={() => setViewingCustomerId(null)}
         onSelectBooking={setSelectedBookingId}
+      />
+      {/* Rendered after CustomerProfileModal: both are `fixed inset-0 z-50`
+          overlays, and clicking a booking row inside CustomerProfileModal
+          opens this modal while CustomerProfileModal stays mounted too — at
+          equal z-index, later-in-DOM wins, so this must come second to
+          paint on top and receive clicks. */}
+      <BookingDetailModal
+        bookingId={selectedBookingId}
+        onClose={() => setSelectedBookingId(null)}
+        managers={managers}
       />
       <EditCustomerModal
         customerId={editingCustomerId}
