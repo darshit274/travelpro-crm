@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/shared/avatar";
+import { Icon } from "@/components/shared/icon";
 import { tripStatusBadgeClassName } from "./trip-status";
 
 export interface BookingRowData {
@@ -26,8 +27,10 @@ export interface BookingRowData {
 export function BookingTable(props: {
   bookings: BookingRowData[];
   onSelectBooking: (bookingId: string) => void;
+  onEditBooking: (bookingId: string) => void;
+  onDeleteBooking: (bookingId: string) => void;
 }) {
-  const { bookings, onSelectBooking } = props;
+  const { bookings, onSelectBooking, onEditBooking, onDeleteBooking } = props;
 
   if (bookings.length === 0) {
     return (
@@ -115,16 +118,40 @@ export function BookingTable(props: {
                 </p>
               </td>
               <td className="py-4 px-6 text-right">
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSelectBooking(booking.id);
-                  }}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 rounded-xl text-xs font-bold transition"
-                >
-                  Inspect
-                </button>
+                <div className="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelectBooking(booking.id);
+                    }}
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 rounded-xl text-xs font-bold transition"
+                  >
+                    Inspect
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Edit"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEditBooking(booking.id);
+                    }}
+                    className="p-1.5 bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 rounded-xl transition"
+                  >
+                    <Icon name="pencil" className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDeleteBooking(booking.id);
+                    }}
+                    className="p-1.5 bg-slate-100 hover:bg-red-600 hover:text-white text-slate-700 rounded-xl transition"
+                  >
+                    <Icon name="trash-2" className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

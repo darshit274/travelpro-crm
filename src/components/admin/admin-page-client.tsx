@@ -4,9 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { branding } from "@/config/branding";
 import { Icon } from "@/components/shared/icon";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { deleteBooking } from "@/app/(portal)/admin/actions";
 import { BookingTable, type BookingRowData } from "./booking-table";
 import { NewBookingModal } from "./new-booking-modal";
 import { BookingDetailModal } from "./booking-detail-modal";
+import { EditBookingModal } from "./edit-booking-modal";
 
 /**
  * Shared client wrapper for every admin page that lists bookings
@@ -55,6 +58,31 @@ export function AdminPageClient(props: {
     null
   );
   const [newBookingOpen, setNewBookingOpen] = useState(false);
+  const [editingBookingId, setEditingBookingId] = useState<string | null>(
+    null
+  );
+  const [deletingBookingId, setDeletingBookingId] = useState<string | null>(
+    null
+  );
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function handleConfirmDelete() {
+    if (!deletingBookingId) return;
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const result = await deleteBooking(deletingBookingId);
+      if ("error" in result) {
+        setDeleteError(result.error);
+        return;
+      }
+      setDeletingBookingId(null);
+      router.refresh();
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -74,7 +102,12 @@ export function AdminPageClient(props: {
         {renderBookings ? (
           renderBookings(bookings, setSelectedBookingId)
         ) : (
-          <BookingTable bookings={bookings} onSelectBooking={setSelectedBookingId} />
+          <BookingTable
+            bookings={bookings}
+            onSelectBooking={setSelectedBookingId}
+            onEditBooking={setEditingBookingId}
+            onDeleteBooking={setDeletingBookingId}
+          />
         )}
       </div>
 
@@ -92,6 +125,24 @@ export function AdminPageClient(props: {
         bookingId={selectedBookingId}
         onClose={() => setSelectedBookingId(null)}
         managers={managers}
+      />
+      <EditBookingModal
+        bookingId={editingBookingId}
+        onClose={() => setEditingBookingId(null)}
+        managers={managers}
+        onUpdated={() => router.refresh()}
+      />
+      <ConfirmDialog
+        open={deletingBookingId !== null}
+        title="Delete Trip?"
+        message="This permanently deletes this trip, including its itinerary, documents, and payments. This cannot be undone."
+        isSubmitting={isDeleting}
+        error={deleteError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          setDeletingBookingId(null);
+          setDeleteError(null);
+        }}
       />
     </div>
   );
