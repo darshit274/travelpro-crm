@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AdminPageClient } from "@/components/admin/admin-page-client";
 import type { BookingRowData } from "@/components/admin/booking-table";
 import { toBookingRowData } from "@/lib/admin/booking-rows";
+import { bookingSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
 
 const TRIP_STATUS_FILTERS = ["Upcoming", "Boarding Soon", "In Progress"] as const;
 type TripStatusFilter = (typeof TRIP_STATUS_FILTERS)[number];
@@ -24,23 +25,15 @@ function isTripStatusFilter(value: unknown): value is TripStatusFilter {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: { status?: string; q?: string };
+  searchParams: { status?: string; q?: string | string[] };
 }): Promise<JSX.Element> {
   const activeStatus = isTripStatusFilter(searchParams.status)
     ? searchParams.status
     : null;
-  const q = searchParams.q?.trim();
+  const q = parseSearchQuery(searchParams.q);
 
   const statusFilter = activeStatus ? { tripStatus: activeStatus } : undefined;
-  const searchFilter = q
-    ? {
-        OR: [
-          { customer: { name: { contains: q, mode: "insensitive" as const } } },
-          { destination: { contains: q, mode: "insensitive" as const } },
-          { bookingCode: { contains: q, mode: "insensitive" as const } },
-        ],
-      }
-    : undefined;
+  const searchFilter = q ? bookingSearchFilter(q) : undefined;
   const where =
     statusFilter && searchFilter
       ? { AND: [statusFilter, searchFilter] }

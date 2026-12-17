@@ -5,6 +5,7 @@ import { ManagerWorkload } from "@/components/admin/manager-workload";
 import type { BookingRowData } from "@/components/admin/booking-table";
 import { toBookingRowData } from "@/lib/admin/booking-rows";
 import { PAID_PAYMENT_STATUSES } from "@/lib/admin/booking-status";
+import { bookingSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
 
 const LIVE_TRIP_STATUSES = ["In Progress", "Boarding Soon"];
 const URGENT_CHECKPOINT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -27,18 +28,10 @@ function formatRevenue(value: unknown): string {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: { q?: string | string[] };
 }): Promise<JSX.Element> {
-  const q = searchParams.q?.trim();
-  const searchFilter = q
-    ? {
-        OR: [
-          { customer: { name: { contains: q, mode: "insensitive" as const } } },
-          { destination: { contains: q, mode: "insensitive" as const } },
-          { bookingCode: { contains: q, mode: "insensitive" as const } },
-        ],
-      }
-    : undefined;
+  const q = parseSearchQuery(searchParams.q);
+  const searchFilter = q ? bookingSearchFilter(q) : undefined;
 
   const [recentBookings, liveTripsCount, revenueAgg, staff, urgentCheckpointsCount] =
     await Promise.all([

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { CustomersPageClient } from "@/components/admin/customers-page-client";
 import { toBookingRowData } from "@/lib/admin/booking-rows";
 import type { BookingRowData } from "@/components/admin/booking-table";
+import { bookingSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
 
 /**
  * Admin "Customers & Bookings" page (async Server Component). Queries all
@@ -18,18 +19,10 @@ import type { BookingRowData } from "@/components/admin/booking-table";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: { q?: string | string[] };
 }): Promise<JSX.Element> {
-  const q = searchParams.q?.trim();
-  const searchFilter = q
-    ? {
-        OR: [
-          { customer: { name: { contains: q, mode: "insensitive" as const } } },
-          { destination: { contains: q, mode: "insensitive" as const } },
-          { bookingCode: { contains: q, mode: "insensitive" as const } },
-        ],
-      }
-    : undefined;
+  const q = parseSearchQuery(searchParams.q);
+  const searchFilter = q ? bookingSearchFilter(q) : undefined;
 
   const [bookings, staff] = await Promise.all([
     prisma.booking.findMany({

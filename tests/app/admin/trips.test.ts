@@ -123,6 +123,20 @@ test("a q matching nothing shows an empty state, not a crash", async () => {
   expect(result.getByText("No trips match your current filter.")).toBeInTheDocument();
 });
 
+test("a repeated q param (array value) does not throw and falls back to the unfiltered list", async () => {
+  userFindManyMock.mockResolvedValue([]);
+  bookingFindManyMock.mockResolvedValue([inProgressBooking, upcomingBooking]);
+
+  const page = await Page({ searchParams: { q: ["a", "b"] } });
+  const result = render(page);
+
+  expect(result.getByText("Sarah Jenkins")).toBeInTheDocument();
+  expect(result.getByText("Marcus Lee")).toBeInTheDocument();
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({ where: undefined })
+  );
+});
+
 test("combines status and q filters via AND when both are present", async () => {
   userFindManyMock.mockResolvedValue([]);
   bookingFindManyMock.mockResolvedValue([upcomingBooking]);
