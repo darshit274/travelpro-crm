@@ -19,6 +19,11 @@ const prismaUserFindUniqueMock = vi.fn();
 const prismaBookingCreateMock = vi.fn();
 const prismaBookingUpdateMock = vi.fn();
 const prismaBookingFindUniqueMock = vi.fn();
+const txBookingFindUniqueMock = vi.fn();
+const txBookingDeleteMock = vi.fn();
+const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) =>
+  callback({ booking: { findUnique: txBookingFindUniqueMock, delete: txBookingDeleteMock } })
+);
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: prismaUserFindUniqueMock },
@@ -27,10 +32,11 @@ vi.mock("@/lib/prisma", () => ({
       update: prismaBookingUpdateMock,
       findUnique: prismaBookingFindUniqueMock,
     },
+    $transaction: transactionMock,
   },
 }));
 
-const { createBooking, reassignBookingManager, getBookingDetail } =
+const { createBooking, reassignBookingManager, getBookingDetail, updateBooking, deleteBooking, getBookingEditValues } =
   await import("@/app/(portal)/admin/actions");
 
 const validInput = {
@@ -43,6 +49,18 @@ const validInput = {
   guests: "2 Adults",
   totalPrice: 7987,
   managerId: "manager-1",
+};
+
+const validUpdateInput = {
+  destination: "Bali",
+  packageName: "Bali Luxury Escape",
+  startDate: "2026-01-10",
+  endDate: "2026-01-17",
+  guests: "2 Adults",
+  totalPrice: 7987,
+  managerId: "manager-1",
+  paymentStatus: "Pending",
+  tripStatus: "Upcoming",
 };
 
 afterEach(() => {
@@ -267,4 +285,77 @@ test("getBookingDetail errors when the booking doesn't exist", async () => {
   const result = await getBookingDetail("missing-id");
 
   expect(result).toEqual({ error: "Booking not found." });
+});
+
+test("deleteBooking returns Forbidden for a non-admin caller and never opens a transaction", async () => {
+  getSessionRoleMock.mockResolvedValue("staff");
+  const result = await deleteBooking("booking-1");
+  expect(result).toEqual({ error: "Forbidden" });
+  expect(transactionMock).not.toHaveBeenCalled();
+});
+
+test("deleteBooking blocks deleting a trip with tripStatus 'In Progress'", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  txBookingFindUniqueMock.mockResolvedValue({ tripStatus: "In Progress" });
+  const result = await deleteBooking("booking-1");
+  expect(result).toEqual({ error: expect.stringContaining("progress") });
+  expect(txBookingDeleteMock).not.toHaveBeenCalled();
+});
+
+test("deleteBooking blocks deleting a trip with tripStatus 'Boarding Soon'", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  txBookingFindUniqueMock.mockResolvedValue({ tripStatus: "Boarding Soon" });
+  const result = await deleteBooking("booking-1");
+  expect(result).toEqual({ error: expect.any(String) });
+  expect(txBookingDeleteMock).not.toHaveBeenCalled();
+});
+
+test("deleteBooking deletes a trip with tripStatus 'Upcoming'", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  txBookingFindUniqueMock.mockResolvedValue({ tripStatus: "Upcoming" });
+  txBookingDeleteMock.mockResolvedValue({ id: "booking-1" });
+  const result = await deleteBooking("booking-1");
+  expect(result).toEqual({ success: true });
+  expect(txBookingDeleteMock).toHaveBeenCalledWith({ where: { id: "booking-1" } });
+});
+
+test("updateBooking returns Forbidden for a non-admin caller", async () => {
+  getSessionRoleMock.mockResolvedValue("customer");
+  const result = await updateBooking("booking-1", validUpdateInput);
+  expect(result).toEqual({ error: "Forbidden" });
+});
+
+test("updateBooking updates the booking's editable fields", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "manager-1", role: "staff" });
+  prismaBookingUpdateMock.mockResolvedValue({ id: "booking-1" });
+  const result = await updateBooking("booking-1", validUpdateInput);
+  expect(result).toEqual({ success: true });
+  expect(prismaBookingUpdateMock).toHaveBeenCalledWith({
+    where: { id: "booking-1" },
+    data: expect.objectContaining({ destination: validUpdateInput.destination, tripStatus: validUpdateInput.tripStatus }),
+  });
+});
+
+test("getBookingEditValues returns Forbidden for a non-admin caller", async () => {
+  getSessionRoleMock.mockResolvedValue(null);
+  const result = await getBookingEditValues("booking-1");
+  expect(result).toEqual({ error: "Forbidden" });
+});
+
+test("getBookingEditValues returns raw editable values, not the currency-formatted totalPrice getBookingDetail uses", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaBookingFindUniqueMock.mockResolvedValue({
+    destination: "Bali", packageName: "Luxury Escape",
+    startDate: new Date("2026-01-10"), endDate: new Date("2026-01-17"),
+    guests: "2 Adults", totalPrice: "7987.00", paymentStatus: "Paid in Full",
+    tripStatus: "Upcoming", managerId: "manager-1",
+  });
+  const result = await getBookingEditValues("booking-1");
+  expect(result).toEqual({
+    destination: "Bali", packageName: "Luxury Escape",
+    startDate: "2026-01-10T00:00:00.000Z", endDate: "2026-01-17T00:00:00.000Z",
+    guests: "2 Adults", totalPrice: 7987, paymentStatus: "Paid in Full",
+    tripStatus: "Upcoming", managerId: "manager-1",
+  });
 });
