@@ -106,6 +106,44 @@ test("deleteUser blocks deleting a staff member who manages a live-status bookin
   expect(txBookingUpdateManyMock).not.toHaveBeenCalled();
 });
 
+test("deleteUser blocks deleting a staff member who has a checkpoint on a live-status booking they don't manage", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue(staffRecord);
+  // Simulates a booking managed by someone else ("m2") where this staff
+  // member ("s1") still has a checkpoint on a live ("In Progress") trip.
+  txBookingFindFirstMock.mockImplementation(async ({ where }: { where: { OR: Array<Record<string, unknown>> } }) => {
+    const matchesCheckpoint = where.OR.some(
+      (clause) =>
+        "checkpoints" in clause &&
+        (clause as { checkpoints: { some: { staffId: string } } }).checkpoints
+          .some.staffId === "s1"
+    );
+    return matchesCheckpoint ? { id: "b1", managerId: "m2" } : null;
+  });
+  const result = await deleteUser("s1");
+  expect(result).toEqual({ error: expect.any(String) });
+  expect(txBookingFindFirstMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        tripStatus: { in: ["Boarding Soon", "In Progress"] },
+        OR: expect.arrayContaining([
+          { managerId: "s1" },
+          { checkpoints: { some: { staffId: "s1" } } },
+          { documents: { some: { uploadedBy: "s1" } } },
+          {
+            messages: {
+              some: { OR: [{ senderId: "s1" }, { receiverId: "s1" }] },
+            },
+          },
+        ]),
+      }),
+    })
+  );
+  expect(txBookingUpdateManyMock).not.toHaveBeenCalled();
+  expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  expect(userDeleteMock).not.toHaveBeenCalled();
+});
+
 test("deleteUser unassigns a staff member's other bookings, then deletes the Auth user, then the Prisma row", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);

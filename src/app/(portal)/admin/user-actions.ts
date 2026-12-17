@@ -165,10 +165,26 @@ export async function deleteUser(
           throw new Error("LIVE_TRIP");
         }
       } else {
+        // Beyond `managerId`, `Checkpoint.staffId`, `Document.uploadedBy`,
+        // and `Message.senderId`/`receiverId` all cascade-delete when this
+        // `User` is deleted, so a staff member tied to a live trip through
+        // any of those (not just as its current manager — e.g. they
+        // managed it, got reassigned, and are now being deleted) must also
+        // block the delete, or their checkpoints/documents/messages on that
+        // still-live trip would silently vanish.
         const liveBooking = await tx.booking.findFirst({
           where: {
-            managerId: userId,
             tripStatus: { in: [...LIVE_TRIP_STATUSES] },
+            OR: [
+              { managerId: userId },
+              { checkpoints: { some: { staffId: userId } } },
+              { documents: { some: { uploadedBy: userId } } },
+              {
+                messages: {
+                  some: { OR: [{ senderId: userId }, { receiverId: userId }] },
+                },
+              },
+            ],
           },
         });
 
