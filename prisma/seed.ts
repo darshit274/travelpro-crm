@@ -136,6 +136,27 @@ async function main() {
     console.log(`Seeded ${extra.email} (staff).`);
   }
 
+  // --- Avatars for all demo accounts (the 3 baseline + 2 extra demo staff),
+  // so they show a real photo instead of initials throughout the admin
+  // portal. Only fills in `avatarUrl` when it's still null, via
+  // `updateMany`'s `where`, so re-running this seed script never clobbers
+  // an `avatarUrl` a real deployment's admin might have since set.
+  const DEMO_AVATAR_EMAILS = [
+    ...DEMO_ACCOUNTS.map((account) => account.email),
+    ...DEMO_STAFF_EXTRAS.map((extra) => extra.email),
+  ];
+
+  for (const email of DEMO_AVATAR_EMAILS) {
+    const result = await prisma.user.updateMany({
+      where: { email, avatarUrl: null },
+      data: { avatarUrl: `https://i.pravatar.cc/100?u=${email}` },
+    });
+
+    if (result.count > 0) {
+      console.log(`Set avatarUrl for ${email}.`);
+    }
+  }
+
   // --- Sample bookings, itinerary items, and checkpoints, so the admin
   // portal's pages (customers-and-bookings, all-ongoing-trips, revenue,
   // overview) have real demo content to show instead of empty states.
