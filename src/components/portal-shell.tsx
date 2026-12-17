@@ -99,7 +99,7 @@ export function PortalShell({
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="flex w-64 flex-col justify-between border-r border-slate-200 bg-white p-5">
+      <aside className="sticky top-0 flex h-screen w-64 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white p-5">
         <div>
           <div className="mb-8 flex items-center gap-2.5 px-2">
             {branding.logoUrl ? (
