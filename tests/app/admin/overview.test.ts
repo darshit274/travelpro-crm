@@ -72,7 +72,7 @@ test("renders KPI values computed from real booking/checkpoint data", async () =
   ]);
   checkpointCountMock.mockResolvedValue(1);
 
-  const page = await Page();
+  const page = await Page({ searchParams: {} });
   render(page);
 
   expect(screen.getByText("3")).toBeInTheDocument(); // Live Ongoing Trips
@@ -92,11 +92,60 @@ test("renders $0 and empty states with zero bookings", async () => {
   userFindManyMock.mockResolvedValue([]);
   checkpointCountMock.mockResolvedValue(0);
 
-  const page = await Page();
+  const page = await Page({ searchParams: {} });
   render(page);
 
   expect(screen.getByText("$0")).toBeInTheDocument();
   expect(screen.getByText("0 Staff")).toBeInTheDocument();
   expect(screen.getByText("0 Pending")).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
+});
+
+test("passes no where filter to findMany when q is empty or whitespace-only", async () => {
+  bookingFindManyMock.mockResolvedValue([]);
+  bookingCountMock.mockResolvedValue(0);
+  bookingAggregateMock.mockResolvedValue({ _sum: { totalPrice: null } });
+  userFindManyMock.mockResolvedValue([]);
+  checkpointCountMock.mockResolvedValue(0);
+
+  await Page({ searchParams: { q: "   " } });
+
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({ where: undefined }),
+  );
+});
+
+test("passes an OR search filter to findMany when q is present", async () => {
+  bookingFindManyMock.mockResolvedValue([]);
+  bookingCountMock.mockResolvedValue(0);
+  bookingAggregateMock.mockResolvedValue({ _sum: { totalPrice: null } });
+  userFindManyMock.mockResolvedValue([]);
+  checkpointCountMock.mockResolvedValue(0);
+
+  await Page({ searchParams: { q: " Sarah " } });
+
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        OR: [
+          { customer: { name: { contains: "Sarah", mode: "insensitive" } } },
+          { destination: { contains: "Sarah", mode: "insensitive" } },
+          { bookingCode: { contains: "Sarah", mode: "insensitive" } },
+        ],
+      },
+    }),
+  );
+});
+
+test("a q matching no booking renders an empty state, not a crash", async () => {
+  bookingFindManyMock.mockResolvedValue([]);
+  bookingCountMock.mockResolvedValue(0);
+  bookingAggregateMock.mockResolvedValue({ _sum: { totalPrice: null } });
+  userFindManyMock.mockResolvedValue([]);
+  checkpointCountMock.mockResolvedValue(0);
+
+  const page = await Page({ searchParams: { q: "nonexistent" } });
+  render(page);
+
+  expect(screen.getByText("No trips match your current filter.")).toBeInTheDocument();
 });

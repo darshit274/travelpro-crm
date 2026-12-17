@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { signOut } from "@/app/actions/sign-out";
 import { branding } from "@/config/branding";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
 import type { NavPage } from "@/config/nav";
+
+/**
+ * Admin routes where the topbar search box is shown (Global Constraint):
+ * Overview, Trips, and Customers only — hidden on Staff/Reports and on
+ * every staff/customer portal route.
+ */
+const SEARCHABLE_PATHS = ["/admin/overview", "/admin/trips", "/admin/customers"];
 
 /**
  * Interactive sidebar + topbar shell shared by all three portals.
@@ -32,8 +39,24 @@ export function PortalShell({
   children: React.ReactNode;
 }): JSX.Element {
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const activePage = pages.find((page) => pathname?.startsWith(page.href));
   const pageTitle = activePage?.label ?? branding.appName;
+  const showSearch = SEARCHABLE_PATHS.includes(pathname ?? "");
+  const searchValue = searchParams?.get("q") ?? "";
+
+  function handleSearchChange(event: React.ChangeEvent<HTMLInputElement>): void {
+    const value = event.target.value;
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    if (value) {
+      params.set("q", value);
+    } else {
+      params.delete("q");
+    }
+    const queryString = params.toString();
+    router.push(`${pathname ?? ""}${queryString ? `?${queryString}` : ""}`);
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-50">
@@ -111,6 +134,19 @@ export function PortalShell({
           <h1 className="truncate text-base font-extrabold text-slate-900 lg:text-lg">
             {pageTitle}
           </h1>
+          {showSearch ? (
+            <div className="hidden md:flex items-center bg-slate-100 px-3.5 py-2 rounded-xl w-60">
+              <Icon name="search" className="w-4 h-4 text-slate-400 mr-2" />
+              <input
+                type="text"
+                value={searchValue}
+                onChange={handleSearchChange}
+                placeholder="Search bookings, customers..."
+                aria-label="Search bookings, customers"
+                className="bg-transparent text-xs w-full focus:outline-none text-slate-700"
+              />
+            </div>
+          ) : null}
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 lg:p-6">{children}</main>
       </div>

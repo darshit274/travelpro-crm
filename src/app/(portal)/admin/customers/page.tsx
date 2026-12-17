@@ -15,9 +15,25 @@ import type { BookingRowData } from "@/components/admin/booking-table";
  * swapping in a grid of `CustomerBookingCard`s (matching the prototype's
  * `renderAdminCustomers` layout) in place of the default `BookingTable`.
  */
-export default async function Page(): Promise<JSX.Element> {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: { q?: string };
+}): Promise<JSX.Element> {
+  const q = searchParams.q?.trim();
+  const searchFilter = q
+    ? {
+        OR: [
+          { customer: { name: { contains: q, mode: "insensitive" as const } } },
+          { destination: { contains: q, mode: "insensitive" as const } },
+          { bookingCode: { contains: q, mode: "insensitive" as const } },
+        ],
+      }
+    : undefined;
+
   const [bookings, staff] = await Promise.all([
     prisma.booking.findMany({
+      where: searchFilter,
       include: { customer: true, manager: true },
       orderBy: { createdAt: "desc" },
     }),

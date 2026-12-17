@@ -24,15 +24,31 @@ function isTripStatusFilter(value: unknown): value is TripStatusFilter {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: { status?: string };
+  searchParams: { status?: string; q?: string };
 }): Promise<JSX.Element> {
   const activeStatus = isTripStatusFilter(searchParams.status)
     ? searchParams.status
     : null;
+  const q = searchParams.q?.trim();
+
+  const statusFilter = activeStatus ? { tripStatus: activeStatus } : undefined;
+  const searchFilter = q
+    ? {
+        OR: [
+          { customer: { name: { contains: q, mode: "insensitive" as const } } },
+          { destination: { contains: q, mode: "insensitive" as const } },
+          { bookingCode: { contains: q, mode: "insensitive" as const } },
+        ],
+      }
+    : undefined;
+  const where =
+    statusFilter && searchFilter
+      ? { AND: [statusFilter, searchFilter] }
+      : statusFilter ?? searchFilter;
 
   const [bookings, staff] = await Promise.all([
     prisma.booking.findMany({
-      where: activeStatus ? { tripStatus: activeStatus } : undefined,
+      where,
       include: { customer: true, manager: true },
       orderBy: { createdAt: "desc" },
     }),

@@ -24,10 +24,26 @@ function formatRevenue(value: unknown): string {
  * hands the most recent bookings off to the shared `AdminPageClient` for
  * the snapshot table + booking modals.
  */
-export default async function Page(): Promise<JSX.Element> {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: { q?: string };
+}): Promise<JSX.Element> {
+  const q = searchParams.q?.trim();
+  const searchFilter = q
+    ? {
+        OR: [
+          { customer: { name: { contains: q, mode: "insensitive" as const } } },
+          { destination: { contains: q, mode: "insensitive" as const } },
+          { bookingCode: { contains: q, mode: "insensitive" as const } },
+        ],
+      }
+    : undefined;
+
   const [recentBookings, liveTripsCount, revenueAgg, staff, urgentCheckpointsCount] =
     await Promise.all([
       prisma.booking.findMany({
+        where: searchFilter,
         include: { customer: true, manager: true },
         orderBy: { createdAt: "desc" },
         take: 5,

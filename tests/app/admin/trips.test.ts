@@ -76,3 +76,73 @@ test("shows all bookings when no status filter is applied, and only matching one
     expect.objectContaining({ where: { tripStatus: "Upcoming" } })
   );
 });
+
+test("an empty or whitespace-only q shows the full unfiltered list", async () => {
+  userFindManyMock.mockResolvedValue([]);
+  bookingFindManyMock.mockResolvedValue([inProgressBooking, upcomingBooking]);
+
+  const page = await Page({ searchParams: { q: "   " } });
+  const result = render(page);
+
+  expect(result.getByText("Sarah Jenkins")).toBeInTheDocument();
+  expect(result.getByText("Marcus Lee")).toBeInTheDocument();
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({ where: undefined })
+  );
+});
+
+test("a q matching one booking's customer name returns only that booking", async () => {
+  userFindManyMock.mockResolvedValue([]);
+  bookingFindManyMock.mockResolvedValue([inProgressBooking]);
+
+  const page = await Page({ searchParams: { q: "Sarah" } });
+  const result = render(page);
+
+  expect(result.getByText("Sarah Jenkins")).toBeInTheDocument();
+  expect(result.queryByText("Marcus Lee")).not.toBeInTheDocument();
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        OR: [
+          { customer: { name: { contains: "Sarah", mode: "insensitive" } } },
+          { destination: { contains: "Sarah", mode: "insensitive" } },
+          { bookingCode: { contains: "Sarah", mode: "insensitive" } },
+        ],
+      },
+    })
+  );
+});
+
+test("a q matching nothing shows an empty state, not a crash", async () => {
+  userFindManyMock.mockResolvedValue([]);
+  bookingFindManyMock.mockResolvedValue([]);
+
+  const page = await Page({ searchParams: { q: "nonexistent" } });
+  const result = render(page);
+
+  expect(result.getByText("No trips match your current filter.")).toBeInTheDocument();
+});
+
+test("combines status and q filters via AND when both are present", async () => {
+  userFindManyMock.mockResolvedValue([]);
+  bookingFindManyMock.mockResolvedValue([upcomingBooking]);
+
+  await Page({ searchParams: { status: "Upcoming", q: "Marcus" } });
+
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        AND: [
+          { tripStatus: "Upcoming" },
+          {
+            OR: [
+              { customer: { name: { contains: "Marcus", mode: "insensitive" } } },
+              { destination: { contains: "Marcus", mode: "insensitive" } },
+              { bookingCode: { contains: "Marcus", mode: "insensitive" } },
+            ],
+          },
+        ],
+      },
+    })
+  );
+});
