@@ -128,13 +128,19 @@ export async function createUserWithRole(params: {
 }
 
 /**
- * Deletes a Supabase Auth user by id. Throws if Supabase returns an error.
+ * Deletes a Supabase Auth user by id. Throws if Supabase returns an error —
+ * except when the error means the Auth user is already gone (`status === 404`
+ * or `code === "user_not_found"`), which is treated as success rather than
+ * failure. This makes the whole `deleteUser` action retryable: if a previous
+ * attempt already deleted the Auth user but failed on the later Prisma
+ * delete, calling this again for the same id must not itself throw, or the
+ * Prisma row could never be retried/deleted.
  */
 export async function deleteUserAccount(authUserId: string): Promise<void> {
   const supabaseAdmin = createAdminClient();
   const { error } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
 
-  if (error) {
+  if (error && error.status !== 404 && error.code !== "user_not_found") {
     throw new Error(`Failed to delete auth user: ${error.message}`);
   }
 }

@@ -154,6 +154,20 @@ test("deleteUserAccount throws when supabase returns an error", async () => {
   await expect(deleteUserAccount("user-1")).rejects.toThrow("boom");
 });
 
+test("deleteUserAccount resolves without throwing when the auth user is already deleted (status 404)", async () => {
+  deleteUserMock.mockResolvedValue({
+    error: { message: "User not found", status: 404 },
+  });
+  await expect(deleteUserAccount("user-1")).resolves.toBeUndefined();
+});
+
+test("deleteUserAccount resolves without throwing when the auth user is already deleted (code user_not_found)", async () => {
+  deleteUserMock.mockResolvedValue({
+    error: { message: "User not found", code: "user_not_found" },
+  });
+  await expect(deleteUserAccount("user-1")).resolves.toBeUndefined();
+});
+
 test("updateUserEmail calls supabase auth.admin.updateUserById with the new email", async () => {
   updateUserByIdMock.mockResolvedValue({ error: null });
   await updateUserEmail("user-1", "new@example.com");
