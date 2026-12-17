@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { branding } from "@/config/branding";
+import { Icon } from "@/components/shared/icon";
 import { BookingTable, type BookingRowData } from "./booking-table";
 import { NewBookingModal } from "./new-booking-modal";
 import { BookingDetailModal } from "./booking-detail-modal";
@@ -24,11 +25,17 @@ import { BookingDetailModal } from "./booking-detail-modal";
  * `onSelectBooking` handler `BookingTable` would otherwise receive, so a
  * page can swap in its own list markup while still sharing this
  * component's single `BookingDetailModal`/`NewBookingModal` instances.
+ *
+ * `headerExtra` lets a page render extra content (e.g. filter chips) to the
+ * left of the "New Booking" button, inside the same header row. When
+ * omitted, the row renders exactly as before (button right-aligned, via
+ * `justify-between` against an empty spacer div).
  */
 export function AdminPageClient(props: {
   bookings: BookingRowData[];
   managers: Array<{ id: string; name: string }>;
   newBookingButtonLabel?: string;
+  headerExtra?: React.ReactNode;
   renderBookings?: (
     bookings: BookingRowData[],
     onSelectBooking: (bookingId: string) => void
@@ -39,6 +46,7 @@ export function AdminPageClient(props: {
     bookings,
     managers,
     newBookingButtonLabel = "New Booking",
+    headerExtra,
     renderBookings,
     children,
   } = props;
@@ -51,13 +59,15 @@ export function AdminPageClient(props: {
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-end">
+        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+          {headerExtra ?? <div />}
           <button
             type="button"
             onClick={() => setNewBookingOpen(true)}
-            className="px-3.5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5"
+            className="px-3.5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 hover:brightness-90"
             style={{ backgroundColor: branding.primaryColor }}
           >
+            <Icon name="plus" className="w-3.5 h-3.5" />
             {newBookingButtonLabel}
           </button>
         </div>
