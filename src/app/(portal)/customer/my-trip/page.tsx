@@ -46,6 +46,7 @@ export default async function Page(): Promise<JSX.Element> {
             orderBy: { scheduledTime: "asc" },
             take: 1,
           },
+          payments: { orderBy: { paidAt: "desc" } },
         },
       })
     : [];
@@ -124,6 +125,27 @@ export default async function Page(): Promise<JSX.Element> {
             </p>
           </div>
         </div>
+
+        {active.payments.length > 0 ? (
+          <div className="mt-5 border-t border-slate-100 pt-5">
+            <p className="text-xs font-semibold text-slate-400">Payment History</p>
+            <ul className="mt-2 space-y-1.5">
+              {active.payments.map((payment) => (
+                <li
+                  key={payment.id}
+                  className="flex items-center justify-between text-sm"
+                >
+                  <span className="font-semibold text-slate-700">
+                    {payment.paidAt ? formatDate(payment.paidAt) : "—"}
+                  </span>
+                  <span className="font-bold text-emerald-700">
+                    {formatCurrency(payment.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
       {active.manager ? (

@@ -53,6 +53,7 @@ test("renders the In Progress trip ahead of Upcoming/Boarding Soon ones, with it
       manager: { name: "Marco Dias", avatarUrl: null },
       itineraryItems: [],
       checkpoints: [],
+      payments: [],
     },
     {
       id: "b-active",
@@ -82,6 +83,7 @@ test("renders the In Progress trip ahead of Upcoming/Boarding Soon ones, with it
           scheduledTime: new Date(Date.now() + 40 * 60 * 1000),
         },
       ],
+      payments: [],
     },
   ]);
 
@@ -93,4 +95,30 @@ test("renders the In Progress trip ahead of Upcoming/Boarding Soon ones, with it
   expect(screen.getByText("$1,800.00")).toBeInTheDocument();
   expect(screen.getByText("Airport pickup")).toBeInTheDocument();
   expect(screen.getByText(/Hotel check-in/)).toBeInTheDocument();
+});
+
+test("shows real payment history instead of just the paymentStatus label", async () => {
+  getSessionUserIdMock.mockResolvedValue("user-1");
+  bookingFindManyMock.mockResolvedValue([
+    {
+      id: "b-active",
+      bookingCode: "TP-DEMO-3",
+      destination: "New York City, USA",
+      packageName: "City Lights Weekend",
+      startDate: new Date("2026-01-01"),
+      endDate: new Date("2026-01-06"),
+      guests: "1 Adult",
+      totalPrice: "1800.00",
+      paymentStatus: "Partially Paid",
+      tripStatus: "In Progress",
+      manager: null,
+      itineraryItems: [],
+      checkpoints: [],
+      payments: [{ id: "p1", amount: "500.00", paidAt: new Date("2026-12-01") }],
+    },
+  ]);
+
+  render(await Page());
+
+  expect(screen.getByText("$500.00")).toBeInTheDocument();
 });
