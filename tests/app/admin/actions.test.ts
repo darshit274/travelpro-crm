@@ -20,6 +20,11 @@ vi.mock("@/lib/auth/admin", () => ({
   createUserWithRole: createUserWithRoleMock,
 }));
 
+const sendEmailMock = vi.fn();
+vi.mock("@/lib/email/send", () => ({
+  sendEmail: sendEmailMock,
+}));
+
 const prismaUserFindUniqueMock = vi.fn();
 const prismaBookingCreateMock = vi.fn();
 const prismaBookingUpdateMock = vi.fn();
@@ -172,6 +177,24 @@ test("createBooking records an audit log entry on success", async () => {
   });
 });
 
+test("createBooking emails the customer on success", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id ? { id: "manager-1", role: "staff" } : null
+  );
+  createUserWithRoleMock.mockResolvedValue({ id: "new-customer-id" });
+  prismaBookingCreateMock.mockResolvedValue({ id: "booking-1" });
+
+  await createBooking(validInput);
+
+  expect(sendEmailMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: validInput.customerEmail,
+      subject: expect.stringContaining(validInput.destination),
+    })
+  );
+});
+
 test("createBooking returns an error instead of throwing when createUserWithRole rejects", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
@@ -269,6 +292,15 @@ test("reassignBookingManager updates managerId when the target is a real staff u
     data: { managerId: "staff-2" },
   });
   expect(result).toEqual({ success: true });
+});
+
+test("reassignBookingManager emails the newly assigned manager", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "manager-2", role: "staff", email: "manager2@example.com" });
+
+  await reassignBookingManager("b1", "manager-2");
+
+  expect(sendEmailMock).toHaveBeenCalled();
 });
 
 test("reassignBookingManager errors when the target id isn't a staff user", async () => {
@@ -481,6 +513,28 @@ test("updateBooking rejects an invalid tripStatus without touching the database"
   const result = await updateBooking("booking-1", { ...validUpdateInput, tripStatus: "In progress" });
   expect(result).toEqual({ error: "Invalid trip status." });
   expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
+});
+
+test("updateBooking emails the new manager only when managerId actually changed", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "new-manager", role: "staff", email: "new-manager@example.com" });
+  prismaBookingFindUniqueMock.mockResolvedValueOnce({ managerId: "old-manager" });
+  prismaBookingUpdateMock.mockResolvedValue({ id: "booking-1" });
+
+  await updateBooking("booking-1", { ...validUpdateInput, managerId: "new-manager" });
+
+  expect(sendEmailMock).toHaveBeenCalled();
+});
+
+test("updateBooking does not email when managerId is unchanged", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "same-manager", role: "staff", email: "same-manager@example.com" });
+  prismaBookingFindUniqueMock.mockResolvedValueOnce({ managerId: "same-manager" });
+  prismaBookingUpdateMock.mockResolvedValue({ id: "booking-1" });
+
+  await updateBooking("booking-1", { ...validUpdateInput, managerId: "same-manager" });
+
+  expect(sendEmailMock).not.toHaveBeenCalled();
 });
 
 test("getBookingEditValues returns Forbidden for a non-admin caller", async () => {

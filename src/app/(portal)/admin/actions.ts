@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { isLiveTripStatus } from "@/lib/admin/live-trip-status";
 import { formatCurrency } from "@/lib/format";
 import { recordAudit } from "@/lib/audit/log";
+import { sendEmail } from "@/lib/email/send";
 
 /**
  * The only trip-status values that exist anywhere in this codebase (see
@@ -117,7 +118,7 @@ async function getAdminCaller(): Promise<{ id: string; email: string } | null> {
  */
 async function findStaffManager(
   managerId: string
-): Promise<{ id: string; name: string } | null> {
+): Promise<{ id: string; name: string; email: string } | null> {
   const manager = await prisma.user.findUnique({ where: { id: managerId } });
   return manager && manager.role === "staff" ? manager : null;
 }
@@ -204,6 +205,18 @@ export async function createBooking(
       summary: `Created booking ${bookingCode} to ${input.destination}`,
     });
 
+    try {
+      await sendEmail({
+        to: input.customerEmail,
+        subject: `Your trip to ${input.destination} is booked!`,
+        html: `<p>Hi ${input.customerName},</p><p>Your trip to ${input.destination} (${input.packageName}) is confirmed. Booking code: ${bookingCode}.</p>`,
+      });
+    } catch {
+      // A failed confirmation email never turns a successful booking
+      // into an error response — same posture as createUserWithRole's
+      // own try/catch above.
+    }
+
     return { bookingId: created.id };
   } catch {
     return {
@@ -266,6 +279,17 @@ export async function reassignBookingManager(
     entityId: bookingId,
     summary: `Reassigned booking to ${manager.name}`,
   });
+
+  try {
+    await sendEmail({
+      to: manager.email,
+      subject: "You've been assigned a new trip to manage",
+      html: `<p>Hi ${manager.name},</p><p>You've been assigned as the trip manager for booking ${bookingId}.</p>`,
+    });
+  } catch {
+    // A failed notification email never turns a successful reassignment
+    // into an error response.
+  }
 
   return { success: true };
 }
@@ -368,13 +392,19 @@ export async function updateBooking(
     return { error: "Forbidden" };
   }
 
-  if (!(await findStaffManager(input.managerId))) {
+  const manager = await findStaffManager(input.managerId);
+  if (!manager) {
     return { error: "That manager doesn't exist." };
   }
 
   if (!(VALID_TRIP_STATUSES as readonly string[]).includes(input.tripStatus)) {
     return { error: "Invalid trip status." };
   }
+
+  const before = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { managerId: true },
+  });
 
   try {
     // Listed explicitly (not `...input`) so an extra key a caller sends
@@ -406,6 +436,19 @@ export async function updateBooking(
       entityId: bookingId,
       summary: `Updated booking: trip status ${input.tripStatus}, payment status ${input.paymentStatus}`,
     });
+
+    if (before?.managerId !== input.managerId) {
+      try {
+        await sendEmail({
+          to: manager.email,
+          subject: "You've been assigned a new trip to manage",
+          html: `<p>Hi ${manager.name},</p><p>You've been assigned as the trip manager for booking ${bookingId}.</p>`,
+        });
+      } catch {
+        // A failed notification email never turns a successful update
+        // into an error response.
+      }
+    }
 
     return { success: true };
   } catch {
