@@ -1,11 +1,11 @@
 import { prisma } from "@/lib/prisma";
-import { getCustomerUserId } from "@/lib/customer/session";
+import { getSessionUserId } from "@/lib/auth/session";
 import { pickActiveBooking } from "@/lib/customer/active-trip";
 import { formatCurrency } from "@/lib/format";
 import { tripStatusBadgeClassName } from "@/lib/trip-status";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
-import { CustomerEmptyState } from "@/components/customer/empty-state";
+import { PortalEmptyState } from "@/components/shared/empty-state";
 import { ItineraryTimeline } from "@/components/customer/itinerary-timeline";
 
 function formatDate(date: Date): string {
@@ -33,7 +33,7 @@ function formatCheckpointTime(date: Date): string {
  * full itinerary timeline, all read straight from Prisma.
  */
 export default async function Page(): Promise<JSX.Element> {
-  const userId = await getCustomerUserId();
+  const userId = await getSessionUserId();
 
   const bookings = userId
     ? await prisma.booking.findMany({
@@ -54,7 +54,7 @@ export default async function Page(): Promise<JSX.Element> {
 
   if (!active) {
     return (
-      <CustomerEmptyState
+      <PortalEmptyState
         icon="plane"
         title="No trips yet"
         message="Once your travel agent books a trip for you, it will show up here."

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { getCustomerUserId } from "@/lib/customer/session";
+import { getSessionUserId } from "@/lib/auth/session";
 import { Icon, type IconName } from "@/components/shared/icon";
-import { CustomerEmptyState } from "@/components/customer/empty-state";
+import { PortalEmptyState } from "@/components/shared/empty-state";
 
 const DOCUMENT_TYPE_ICON: Record<string, IconName> = {
   flight: "plane",
@@ -21,7 +21,7 @@ const DOCUMENT_TYPE_COLOR: Record<string, string> = {
  * vouchers, excursion tickets), newest first.
  */
 export default async function Page(): Promise<JSX.Element> {
-  const userId = await getCustomerUserId();
+  const userId = await getSessionUserId();
 
   const documents = userId
     ? await prisma.document.findMany({
@@ -33,7 +33,7 @@ export default async function Page(): Promise<JSX.Element> {
 
   if (documents.length === 0) {
     return (
-      <CustomerEmptyState
+      <PortalEmptyState
         icon="ticket"
         title="No tickets or vouchers yet"
         message="Flight e-tickets, hotel vouchers, and excursion tickets your trip manager uploads will show up here."

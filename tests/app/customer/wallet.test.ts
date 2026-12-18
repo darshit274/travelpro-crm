@@ -2,9 +2,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const getCustomerUserIdMock = vi.fn();
-vi.mock("@/lib/customer/session", () => ({
-  getCustomerUserId: getCustomerUserIdMock,
+const getSessionUserIdMock = vi.fn();
+vi.mock("@/lib/auth/session", () => ({
+  getSessionUserId: getSessionUserIdMock,
 }));
 
 const documentFindManyMock = vi.fn();
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("shows the empty state when there are no documents", async () => {
-  getCustomerUserIdMock.mockResolvedValue("user-1");
+  getSessionUserIdMock.mockResolvedValue("user-1");
   documentFindManyMock.mockResolvedValue([]);
 
   render(await Page());
@@ -28,7 +28,7 @@ test("shows the empty state when there are no documents", async () => {
 });
 
 test("renders one link per document with its booking context", async () => {
-  getCustomerUserIdMock.mockResolvedValue("user-1");
+  getSessionUserIdMock.mockResolvedValue("user-1");
   documentFindManyMock.mockResolvedValue([
     {
       id: "d1",

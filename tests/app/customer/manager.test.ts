@@ -2,9 +2,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const getCustomerUserIdMock = vi.fn();
-vi.mock("@/lib/customer/session", () => ({
-  getCustomerUserId: getCustomerUserIdMock,
+const getSessionUserIdMock = vi.fn();
+vi.mock("@/lib/auth/session", () => ({
+  getSessionUserId: getSessionUserIdMock,
 }));
 
 const bookingFindManyMock = vi.fn();
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("shows the empty state when no booking has a manager assigned", async () => {
-  getCustomerUserIdMock.mockResolvedValue("user-1");
+  getSessionUserIdMock.mockResolvedValue("user-1");
   bookingFindManyMock.mockResolvedValue([
     {
       id: "b1",
@@ -36,7 +36,7 @@ test("shows the empty state when no booking has a manager assigned", async () =>
 });
 
 test("renders the active booking's manager with mailto/tel contact links", async () => {
-  getCustomerUserIdMock.mockResolvedValue("user-1");
+  getSessionUserIdMock.mockResolvedValue("user-1");
   bookingFindManyMock.mockResolvedValue([
     {
       id: "b1",

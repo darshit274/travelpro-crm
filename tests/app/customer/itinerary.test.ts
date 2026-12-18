@@ -2,9 +2,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const getCustomerUserIdMock = vi.fn();
-vi.mock("@/lib/customer/session", () => ({
-  getCustomerUserId: getCustomerUserIdMock,
+const getSessionUserIdMock = vi.fn();
+vi.mock("@/lib/auth/session", () => ({
+  getSessionUserId: getSessionUserIdMock,
 }));
 
 const bookingFindManyMock = vi.fn();
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("shows the empty state when there is no itinerary data", async () => {
-  getCustomerUserIdMock.mockResolvedValue("user-1");
+  getSessionUserIdMock.mockResolvedValue("user-1");
   bookingFindManyMock.mockResolvedValue([]);
 
   render(await Page());
@@ -28,7 +28,7 @@ test("shows the empty state when there is no itinerary data", async () => {
 });
 
 test("renders one card per booking with its itinerary timeline", async () => {
-  getCustomerUserIdMock.mockResolvedValue("user-1");
+  getSessionUserIdMock.mockResolvedValue("user-1");
   bookingFindManyMock.mockResolvedValue([
     {
       id: "b1",

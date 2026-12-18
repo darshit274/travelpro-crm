@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { getCustomerUserId } from "@/lib/customer/session";
+import { getSessionUserId } from "@/lib/auth/session";
 import { pickActiveBooking } from "@/lib/customer/active-trip";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
-import { CustomerEmptyState } from "@/components/customer/empty-state";
+import { PortalEmptyState } from "@/components/shared/empty-state";
 
 /**
  * Customer portal "My Trip Manager" page — contact card for the manager
@@ -12,7 +12,7 @@ import { CustomerEmptyState } from "@/components/customer/empty-state";
  * one actually handling the trip the customer would recognize.
  */
 export default async function Page(): Promise<JSX.Element> {
-  const userId = await getCustomerUserId();
+  const userId = await getSessionUserId();
 
   const bookings = userId
     ? await prisma.booking.findMany({
@@ -26,7 +26,7 @@ export default async function Page(): Promise<JSX.Element> {
 
   if (!active || !manager) {
     return (
-      <CustomerEmptyState
+      <PortalEmptyState
         icon="headphones"
         title="No trip manager assigned yet"
         message="Once a trip manager is assigned to your booking, their contact details will show up here."

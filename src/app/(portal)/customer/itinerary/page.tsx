@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { getCustomerUserId } from "@/lib/customer/session";
+import { getSessionUserId } from "@/lib/auth/session";
 import { tripStatusBadgeClassName } from "@/lib/trip-status";
-import { CustomerEmptyState } from "@/components/customer/empty-state";
+import { PortalEmptyState } from "@/components/shared/empty-state";
 import { ItineraryTimeline } from "@/components/customer/itinerary-timeline";
 
 /**
@@ -11,7 +11,7 @@ import { ItineraryTimeline } from "@/components/customer/itinerary-timeline";
  * booking). Ordered by start date so the nearest trip appears first.
  */
 export default async function Page(): Promise<JSX.Element> {
-  const userId = await getCustomerUserId();
+  const userId = await getSessionUserId();
 
   const bookings = userId
     ? await prisma.booking.findMany({
@@ -23,7 +23,7 @@ export default async function Page(): Promise<JSX.Element> {
 
   if (bookings.length === 0) {
     return (
-      <CustomerEmptyState
+      <PortalEmptyState
         icon="calendar-days"
         title="No itinerary yet"
         message="Once your trip manager builds your day-by-day schedule, it will show up here."

@@ -1,11 +1,12 @@
 import { Icon, type IconName } from "@/components/shared/icon";
 
 /**
- * Shared "nothing here yet" panel for the four customer portal pages —
- * same card shape as the admin portal's content cards (rounded-3xl, white,
- * slate border), just centered with an icon and a short explanation.
+ * Shared "nothing here yet" panel for the customer and staff portal
+ * pages — same card shape as the admin portal's content cards
+ * (rounded-3xl, white, slate border), just centered with an icon and a
+ * short explanation.
  */
-export function CustomerEmptyState(props: {
+export function PortalEmptyState(props: {
   icon: IconName;
   title: string;
   message: string;
