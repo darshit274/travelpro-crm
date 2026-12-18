@@ -1,15 +1,21 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import Link from "next/link";
 import { signIn } from "./actions";
 import { branding } from "@/config/branding";
+import { Icon } from "@/components/shared/icon";
 
 /**
  * Plain email+password sign-in. Deliberately has no role selector, no
  * "quick role switch" dropdown, and no pre-filled credentials — the real
- * product has no demo-only shortcut anywhere, unlike the original
- * prototype. The portal a user lands on is resolved server-side, from
- * `app_metadata.role`, never chosen here.
+ * product has no demo-only shortcut anywhere. The portal a user lands on
+ * is resolved server-side, from `app_metadata.role`, never chosen here.
+ *
+ * Styled to match the landing page's auth card (same rounded-3xl card,
+ * gradient brand mark, Plus Jakarta Sans), but this form is real — it
+ * posts to the same `signIn` server action as before, nothing here is
+ * decorative except the brand mark.
  */
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
@@ -28,9 +34,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex flex-col items-center gap-2">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/5">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
           {branding.logoUrl ? (
             // Plain <img>, not next/image: the logo URL is a per-deployment
             // env var, so its domain isn't known ahead of time to configure
@@ -42,15 +48,24 @@ export default function LoginPage() {
               width={48}
               height={48}
             />
-          ) : null}
-          <h1 className="text-xl font-semibold text-gray-900">
-            {branding.appName}
-          </h1>
+          ) : (
+            <div className="rounded-2xl bg-gradient-to-br from-sky-600 to-teal-500 p-3 text-white shadow-md shadow-sky-600/20">
+              <Icon name="compass" className="h-6 w-6" />
+            </div>
+          )}
+          <div>
+            <h1 className="text-xl font-extrabold text-slate-900">
+              Welcome back
+            </h1>
+            <p className="mt-1 text-xs font-semibold text-slate-500">
+              Sign in to your {branding.appName} portal
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="email" className="text-sm font-medium text-gray-700">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="email" className="text-xs font-bold text-slate-700">
               Email
             </label>
             <input
@@ -59,12 +74,12 @@ export default function LoginPage() {
               type="email"
               autoComplete="email"
               required
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="password" className="text-sm font-medium text-gray-700">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="password" className="text-xs font-bold text-slate-700">
               Password
             </label>
             <input
@@ -73,7 +88,7 @@ export default function LoginPage() {
               type="password"
               autoComplete="current-password"
               required
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
             />
           </div>
 
@@ -86,12 +101,19 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="mt-2 rounded-md px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-            style={{ backgroundColor: branding.primaryColor }}
+            className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-sky-600/25 transition hover:bg-sky-700 disabled:opacity-60"
           >
+            <Icon name="log-in" className="h-4 w-4" />
             {isPending ? "Signing in…" : "Sign in"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-xs font-semibold text-slate-500">
+          New customer?{" "}
+          <Link href="/register" className="font-bold text-sky-600 hover:text-sky-700">
+            Create an account
+          </Link>
+        </p>
       </div>
     </main>
   );

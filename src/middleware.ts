@@ -20,7 +20,7 @@ const PORTAL_ROLES = Object.keys(PORTAL_PREFIXES) as UserRole[];
  * single source of truth for who can see what:
  *  - unauthenticated + a portal route -> `/login`
  *  - authenticated + the wrong portal's route -> their own `ROLE_HOME_PATH`
- *  - authenticated + `/login` -> their own `ROLE_HOME_PATH`
+ *  - authenticated + `/login` or `/register` -> their own `ROLE_HOME_PATH`
  */
 export default async function middleware(
   request: NextRequest
@@ -51,7 +51,7 @@ export default async function middleware(
   const role = await getSessionRole(supabase);
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/register") {
     if (role) {
       return NextResponse.redirect(new URL(ROLE_HOME_PATH[role], request.url));
     }
@@ -75,5 +75,5 @@ export default async function middleware(
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*", "/login"],
+  matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*", "/login", "/register"],
 };

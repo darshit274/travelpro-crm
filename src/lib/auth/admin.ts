@@ -161,3 +161,25 @@ export async function updateUserEmail(
     throw new Error(`Failed to update auth user email: ${error.message}`);
   }
 }
+
+/**
+ * Sets `app_metadata.role` on a Supabase Auth user, using the service-role
+ * client (the public client can never write `app_metadata`). Used by the
+ * customer self-registration flow: after email-OTP verification confirms
+ * the Auth user, this is what makes `getSessionRole` recognize them — the
+ * same two-step "create/confirm first, stamp the role after" shape already
+ * used by `createUserWithRole`'s invite path above.
+ */
+export async function setUserRole(
+  authUserId: string,
+  role: UserRole
+): Promise<void> {
+  const supabaseAdmin = createAdminClient();
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(authUserId, {
+    app_metadata: { role },
+  });
+
+  if (error) {
+    throw new Error(`Failed to set role metadata: ${error.message}`);
+  }
+}

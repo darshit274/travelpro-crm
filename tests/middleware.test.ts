@@ -74,3 +74,21 @@ test("unauthenticated request to /login is allowed through", async () => {
 
   expect(response.headers.get("location")).toBeNull();
 });
+
+test("authenticated session hitting /register redirects to that role's home path", async () => {
+  getSessionRoleMock.mockResolvedValue("customer");
+
+  const response = await middleware(makeRequest("/register"));
+
+  expect(response.headers.get("location")).toBe(
+    "http://localhost:3000/customer/my-trip"
+  );
+});
+
+test("unauthenticated request to /register is allowed through", async () => {
+  getSessionRoleMock.mockResolvedValue(null);
+
+  const response = await middleware(makeRequest("/register"));
+
+  expect(response.headers.get("location")).toBeNull();
+});

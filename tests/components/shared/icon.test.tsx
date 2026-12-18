@@ -29,3 +29,22 @@ test("renders the pencil and trash-2 icons", () => {
   const { container: trash } = render(<Icon name="trash-2" />);
   expect(trash.querySelector("svg")).toBeInTheDocument();
 });
+
+test("renders the icons added for the landing/auth pages", () => {
+  const names = [
+    "arrow-right",
+    "calendar-clock",
+    "check",
+    "check-circle-2",
+    "globe",
+    "log-in",
+    "message-square-heart",
+    "mountain",
+    "palmtree",
+    "trending-up",
+  ] as const;
+  for (const name of names) {
+    const { container } = render(<Icon name={name} />);
+    expect(container.querySelector("svg")).toBeInTheDocument();
+  }
+});

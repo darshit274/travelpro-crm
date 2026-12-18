@@ -27,7 +27,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { user: { create: userCreateMock } },
 }));
 
-const { createUserWithRole, deleteUserAccount, updateUserEmail } =
+const { createUserWithRole, deleteUserAccount, updateUserEmail, setUserRole } =
   await import("@/lib/auth/admin");
 
 afterEach(() => {
@@ -177,4 +177,17 @@ test("updateUserEmail calls supabase auth.admin.updateUserById with the new emai
 test("updateUserEmail throws when supabase returns an error", async () => {
   updateUserByIdMock.mockResolvedValue({ error: { message: "boom" } });
   await expect(updateUserEmail("user-1", "new@example.com")).rejects.toThrow("boom");
+});
+
+test("setUserRole calls supabase auth.admin.updateUserById with app_metadata.role", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: null });
+  await setUserRole("user-1", "customer");
+  expect(updateUserByIdMock).toHaveBeenCalledWith("user-1", {
+    app_metadata: { role: "customer" },
+  });
+});
+
+test("setUserRole throws when supabase returns an error", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: { message: "boom" } });
+  await expect(setUserRole("user-1", "customer")).rejects.toThrow("boom");
 });
