@@ -143,6 +143,11 @@ export default async function Page({
       revenueTotal: formatRevenue(entry.revenueTotal),
     }));
 
+  const exportParams = new URLSearchParams();
+  if (from) exportParams.set("from", from);
+  if (to) exportParams.set("to", to);
+  const exportHref = `/api/admin/reports/export${exportParams.size > 0 ? `?${exportParams}` : ""}`;
+
   return (
     <div className="space-y-6">
       <form method="get" className="flex items-end gap-3">
@@ -201,9 +206,12 @@ export default async function Page({
           <RevenueChart
             months={months}
             headerExtra={
-              <button className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5">
+              <a
+                href={exportHref}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5"
+              >
                 <Icon name="download" className="w-3.5 h-3.5" /> Export CSV
-              </button>
+              </a>
             }
           />
         </div>
