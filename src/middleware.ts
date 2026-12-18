@@ -51,7 +51,12 @@ export default async function middleware(
   const role = await getSessionRole(supabase);
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/login" || pathname === "/register") {
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password"
+  ) {
     if (role) {
       return NextResponse.redirect(new URL(ROLE_HOME_PATH[role], request.url));
     }
@@ -75,5 +80,13 @@ export default async function middleware(
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*", "/login", "/register"],
+  matcher: [
+    "/admin/:path*",
+    "/staff/:path*",
+    "/customer/:path*",
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+  ],
 };
