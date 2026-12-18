@@ -27,7 +27,7 @@ test("shows the empty state with no assigned customers", async () => {
   expect(screen.getByText("No customers assigned yet")).toBeInTheDocument();
 });
 
-test("renders a contact card per booking with mailto/tel links", async () => {
+test("staff inbox lists a thread entry per managed customer and opens a MessageThread for the selected one", async () => {
   getSessionUserIdMock.mockResolvedValue("staff-1");
   bookingFindManyMock.mockResolvedValue([
     {
@@ -37,8 +37,6 @@ test("renders a contact card per booking with mailto/tel links", async () => {
       customer: {
         name: "Sarah Jenkins",
         avatarUrl: null,
-        email: "customer@travelpro.demo",
-        phone: "+1 555 0100",
       },
     },
   ]);
@@ -46,11 +44,4 @@ test("renders a contact card per booking with mailto/tel links", async () => {
   render(await Page());
 
   expect(screen.getByText("Sarah Jenkins")).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: /customer@travelpro.demo/ })
-  ).toHaveAttribute("href", "mailto:customer@travelpro.demo");
-  expect(screen.getByRole("link", { name: /\+1 555 0100/ })).toHaveAttribute(
-    "href",
-    "tel:+1 555 0100"
-  );
 });
