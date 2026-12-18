@@ -117,6 +117,7 @@ model Checkpoint {
   scheduledTime   DateTime
   taskDescription String
   isCompleted     Boolean  @default(false)
+  reminderSentAt  DateTime? @map("reminder_sent_at")
 
   @@map("checkpoints")
 }
