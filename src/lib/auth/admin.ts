@@ -163,6 +163,37 @@ export async function updateUserEmail(
 }
 
 /**
+ * Bans a Supabase Auth user for ~10 years (Supabase has no permanent ban —
+ * `"87600h"` is the longest practical duration), used as the login-side
+ * half of soft-deleting a user. Throws if Supabase returns an error.
+ */
+export async function banUserAccount(authUserId: string): Promise<void> {
+  const supabaseAdmin = createAdminClient();
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(authUserId, {
+    ban_duration: "87600h",
+  });
+
+  if (error) {
+    throw new Error(`Failed to ban auth user: ${error.message}`);
+  }
+}
+
+/**
+ * Reverses `banUserAccount`, used when restoring a soft-deleted user.
+ * Throws if Supabase returns an error.
+ */
+export async function unbanUserAccount(authUserId: string): Promise<void> {
+  const supabaseAdmin = createAdminClient();
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(authUserId, {
+    ban_duration: "none",
+  });
+
+  if (error) {
+    throw new Error(`Failed to unban auth user: ${error.message}`);
+  }
+}
+
+/**
  * Sets `app_metadata.role` on a Supabase Auth user, using the service-role
  * client (the public client can never write `app_metadata`). Used by the
  * customer self-registration flow: after email-OTP verification confirms

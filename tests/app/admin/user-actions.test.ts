@@ -13,9 +13,13 @@ vi.mock("@/lib/auth/roles", () => ({ getSessionRole: getSessionRoleMock }));
 
 const deleteUserAccountMock = vi.fn();
 const updateUserEmailMock = vi.fn();
+const banUserAccountMock = vi.fn();
+const unbanUserAccountMock = vi.fn();
 vi.mock("@/lib/auth/admin", () => ({
   deleteUserAccount: (...args: unknown[]) => deleteUserAccountMock(...args),
   updateUserEmail: (...args: unknown[]) => updateUserEmailMock(...args),
+  banUserAccount: (...args: unknown[]) => banUserAccountMock(...args),
+  unbanUserAccount: (...args: unknown[]) => unbanUserAccountMock(...args),
 }));
 
 const userFindUniqueMock = vi.fn();
@@ -27,15 +31,21 @@ const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) =>
   callback({ booking: { findFirst: txBookingFindFirstMock, updateMany: txBookingUpdateManyMock } })
 );
 const auditLogCreateMock = vi.fn();
+const prismaWithDeletedUserUpdateMock = vi.fn();
+const prismaWithDeletedBookingUpdateMock = vi.fn();
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: userFindUniqueMock, update: userUpdateMock, delete: userDeleteMock },
     auditLog: { create: auditLogCreateMock },
     $transaction: transactionMock,
   },
+  prismaWithDeleted: {
+    user: { update: prismaWithDeletedUserUpdateMock },
+    booking: { update: prismaWithDeletedBookingUpdateMock },
+  },
 }));
 
-const { getUserEditValues, updateUser, deleteUser, getCustomerProfile } =
+const { getUserEditValues, updateUser, deleteUser, getCustomerProfile, restoreUser, restoreBooking } =
   await import("@/app/(portal)/admin/user-actions");
 
 const staffRecord = { id: "s1", role: "staff", name: "Elena", email: "elena@example.com", phone: null, region: "Europe", status: "Online", capacity: 5 };
@@ -159,18 +169,23 @@ test("deleteUser blocks deleting a staff member who has a checkpoint on a live-s
   expect(userDeleteMock).not.toHaveBeenCalled();
 });
 
-test("deleteUser unassigns a staff member's other bookings, then deletes the Auth user, then the Prisma row", async () => {
+test("deleteUser unassigns a staff member's other bookings, then bans the Auth user, then sets deletedAt", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   txBookingFindFirstMock.mockResolvedValue(null);
   txBookingUpdateManyMock.mockResolvedValue({ count: 2 });
-  deleteUserAccountMock.mockResolvedValue(undefined);
-  userDeleteMock.mockResolvedValue({});
+  banUserAccountMock.mockResolvedValue(undefined);
+  prismaWithDeletedUserUpdateMock.mockResolvedValue({});
   const result = await deleteUser("s1");
   expect(result).toEqual({ success: true });
   expect(txBookingUpdateManyMock).toHaveBeenCalledWith({ where: { managerId: "s1" }, data: { managerId: null } });
-  expect(deleteUserAccountMock).toHaveBeenCalledWith("s1");
-  expect(userDeleteMock).toHaveBeenCalledWith({ where: { id: "s1" } });
+  expect(banUserAccountMock).toHaveBeenCalledWith("s1");
+  expect(prismaWithDeletedUserUpdateMock).toHaveBeenCalledWith({
+    where: { id: "s1" },
+    data: { deletedAt: expect.any(Date) },
+  });
+  expect(userDeleteMock).not.toHaveBeenCalled();
+  expect(deleteUserAccountMock).not.toHaveBeenCalled();
   expect(auditLogCreateMock).toHaveBeenCalledWith({
     data: expect.objectContaining({
       actorId: "admin-1",
@@ -181,26 +196,81 @@ test("deleteUser unassigns a staff member's other bookings, then deletes the Aut
   });
 });
 
-test("deleteUser deletes a customer with no live booking: Auth user before the Prisma row", async () => {
+test("deleteUser soft-deletes a customer with no live booking: ban before setting deletedAt", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   txBookingFindFirstMock.mockResolvedValue(null);
-  deleteUserAccountMock.mockResolvedValue(undefined);
-  userDeleteMock.mockResolvedValue({});
+  banUserAccountMock.mockResolvedValue(undefined);
+  prismaWithDeletedUserUpdateMock.mockResolvedValue({});
   const result = await deleteUser("c1");
   expect(result).toEqual({ success: true });
-  expect(deleteUserAccountMock).toHaveBeenCalledWith("c1");
-  expect(userDeleteMock).toHaveBeenCalledWith({ where: { id: "c1" } });
+  expect(banUserAccountMock).toHaveBeenCalledWith("c1");
+  expect(prismaWithDeletedUserUpdateMock).toHaveBeenCalledWith({
+    where: { id: "c1" },
+    data: { deletedAt: expect.any(Date) },
+  });
 });
 
-test("deleteUser reports an error without deleting the Prisma row when deleteUserAccount fails", async () => {
+test("deleteUser reports an error without setting deletedAt when banUserAccount fails", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   txBookingFindFirstMock.mockResolvedValue(null);
-  deleteUserAccountMock.mockRejectedValue(new Error("boom"));
+  banUserAccountMock.mockRejectedValue(new Error("boom"));
   const result = await deleteUser("c1");
   expect(result).toEqual({ error: expect.any(String) });
-  expect(userDeleteMock).not.toHaveBeenCalled();
+  expect(prismaWithDeletedUserUpdateMock).not.toHaveBeenCalled();
+});
+
+test("restoreUser returns Forbidden for a non-admin caller", async () => {
+  getSessionRoleMock.mockResolvedValue("staff");
+  expect(await restoreUser("u1")).toEqual({ error: "Forbidden" });
+  expect(unbanUserAccountMock).not.toHaveBeenCalled();
+});
+
+test("restoreUser clears deletedAt and un-bans the account", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  unbanUserAccountMock.mockResolvedValue(undefined);
+  prismaWithDeletedUserUpdateMock.mockResolvedValue({});
+  const result = await restoreUser("u1");
+  expect(result).toEqual({ success: true });
+  expect(unbanUserAccountMock).toHaveBeenCalledWith("u1");
+  expect(prismaWithDeletedUserUpdateMock).toHaveBeenCalledWith({
+    where: { id: "u1" },
+    data: { deletedAt: null },
+  });
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "user.restore",
+      entityType: "user",
+      entityId: "u1",
+    }),
+  });
+});
+
+test("restoreBooking returns Forbidden for a non-admin caller", async () => {
+  getSessionRoleMock.mockResolvedValue("staff");
+  expect(await restoreBooking("b1")).toEqual({ error: "Forbidden" });
+  expect(prismaWithDeletedBookingUpdateMock).not.toHaveBeenCalled();
+});
+
+test("restoreBooking clears deletedAt", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaWithDeletedBookingUpdateMock.mockResolvedValue({});
+  const result = await restoreBooking("b1");
+  expect(result).toEqual({ success: true });
+  expect(prismaWithDeletedBookingUpdateMock).toHaveBeenCalledWith({
+    where: { id: "b1" },
+    data: { deletedAt: null },
+  });
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "booking.restore",
+      entityType: "booking",
+      entityId: "b1",
+    }),
+  });
 });
 
 test("getCustomerProfile returns Forbidden for a non-admin caller", async () => {

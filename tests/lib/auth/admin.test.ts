@@ -27,7 +27,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { user: { create: userCreateMock } },
 }));
 
-const { createUserWithRole, deleteUserAccount, updateUserEmail, setUserRole } =
+const { createUserWithRole, deleteUserAccount, updateUserEmail, setUserRole, banUserAccount, unbanUserAccount } =
   await import("@/lib/auth/admin");
 
 afterEach(() => {
@@ -190,4 +190,26 @@ test("setUserRole calls supabase auth.admin.updateUserById with app_metadata.rol
 test("setUserRole throws when supabase returns an error", async () => {
   updateUserByIdMock.mockResolvedValue({ error: { message: "boom" } });
   await expect(setUserRole("user-1", "customer")).rejects.toThrow("boom");
+});
+
+test("banUserAccount calls supabase auth.admin.updateUserById with a ~10-year ban_duration", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: null });
+  await banUserAccount("user-1");
+  expect(updateUserByIdMock).toHaveBeenCalledWith("user-1", { ban_duration: "87600h" });
+});
+
+test("banUserAccount throws when supabase returns an error", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: { message: "boom" } });
+  await expect(banUserAccount("user-1")).rejects.toThrow("boom");
+});
+
+test("unbanUserAccount calls supabase auth.admin.updateUserById with ban_duration 'none'", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: null });
+  await unbanUserAccount("user-1");
+  expect(updateUserByIdMock).toHaveBeenCalledWith("user-1", { ban_duration: "none" });
+});
+
+test("unbanUserAccount throws when supabase returns an error", async () => {
+  updateUserByIdMock.mockResolvedValue({ error: { message: "boom" } });
+  await expect(unbanUserAccount("user-1")).rejects.toThrow("boom");
 });

@@ -404,7 +404,10 @@ export async function deleteBooking(
         throw new Error("LIVE_TRIP");
       }
 
-      await tx.booking.delete({ where: { id: bookingId } });
+      await tx.booking.update({
+        where: { id: bookingId },
+        data: { deletedAt: new Date() },
+      });
     });
 
     await recordAudit({

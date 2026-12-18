@@ -2,8 +2,8 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/auth/roles";
-import { deleteUserAccount, updateUserEmail } from "@/lib/auth/admin";
-import { prisma } from "@/lib/prisma";
+import { banUserAccount, unbanUserAccount, updateUserEmail } from "@/lib/auth/admin";
+import { prisma, prismaWithDeleted } from "@/lib/prisma";
 import { LIVE_TRIP_STATUSES } from "@/lib/admin/live-trip-status";
 import { formatDateRange } from "@/lib/admin/booking-rows";
 import { recordAudit } from "@/lib/audit/log";
@@ -236,12 +236,13 @@ export async function deleteUser(
   }
 
   // Supabase Auth can't share a Postgres transaction with Prisma, so the
-  // two deletes happen in sequence outside of it. The Auth user is deleted
-  // first: if that fails, the Prisma row is untouched and nothing is lost;
-  // if the later Prisma delete fails, login is already gone but the data
-  // lingers (the safer side to fail on, not the reverse).
+  // ban and the soft-delete happen in sequence outside of it. The Auth
+  // account is banned first: if that fails, the Prisma row is untouched
+  // and nothing is lost; if the later `deletedAt` write fails, login is
+  // already blocked but the row still shows as active (the safer side to
+  // fail on, not the reverse).
   try {
-    await deleteUserAccount(userId);
+    await banUserAccount(userId);
   } catch {
     return {
       error: "Something went wrong deleting this account's login. Try again.",
@@ -249,7 +250,10 @@ export async function deleteUser(
   }
 
   try {
-    await prisma.user.delete({ where: { id: userId } });
+    await prismaWithDeleted.user.update({
+      where: { id: userId },
+      data: { deletedAt: new Date() },
+    });
   } catch {
     return {
       error:
@@ -300,4 +304,63 @@ export async function getCustomerProfile(
       tripStatus: booking.tripStatus,
     })),
   };
+}
+
+/**
+ * Restores a soft-deleted user: un-bans the Supabase Auth account and
+ * clears `deletedAt`. The exact inverse of `deleteUser`'s final two steps.
+ */
+export async function restoreUser(
+  userId: string
+): Promise<{ error: string } | { success: true }> {
+  const caller = await getAdminCaller();
+  if (!caller) {
+    return { error: "Forbidden" };
+  }
+
+  await unbanUserAccount(userId);
+  await prismaWithDeleted.user.update({
+    where: { id: userId },
+    data: { deletedAt: null },
+  });
+
+  await recordAudit({
+    actorId: caller.id,
+    actorName: caller.email,
+    action: "user.restore",
+    entityType: "user",
+    entityId: userId,
+    summary: `Restored account ${userId}`,
+  });
+
+  return { success: true };
+}
+
+/**
+ * Restores a soft-deleted booking by clearing `deletedAt`. The exact
+ * inverse of `deleteBooking`'s soft-delete in `actions.ts`.
+ */
+export async function restoreBooking(
+  bookingId: string
+): Promise<{ error: string } | { success: true }> {
+  const caller = await getAdminCaller();
+  if (!caller) {
+    return { error: "Forbidden" };
+  }
+
+  await prismaWithDeleted.booking.update({
+    where: { id: bookingId },
+    data: { deletedAt: null },
+  });
+
+  await recordAudit({
+    actorId: caller.id,
+    actorName: caller.email,
+    action: "booking.restore",
+    entityType: "booking",
+    entityId: bookingId,
+    summary: `Restored booking ${bookingId}`,
+  });
+
+  return { success: true };
 }

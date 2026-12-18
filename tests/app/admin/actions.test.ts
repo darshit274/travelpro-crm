@@ -26,8 +26,15 @@ const prismaBookingUpdateMock = vi.fn();
 const prismaBookingFindUniqueMock = vi.fn();
 const txBookingFindUniqueMock = vi.fn();
 const txBookingDeleteMock = vi.fn();
+const txBookingUpdateMock = vi.fn();
 const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) =>
-  callback({ booking: { findUnique: txBookingFindUniqueMock, delete: txBookingDeleteMock } })
+  callback({
+    booking: {
+      findUnique: txBookingFindUniqueMock,
+      delete: txBookingDeleteMock,
+      update: txBookingUpdateMock,
+    },
+  })
 );
 const auditLogCreateMock = vi.fn();
 vi.mock("@/lib/prisma", () => ({
@@ -353,13 +360,25 @@ test("deleteBooking blocks deleting a trip with tripStatus 'Boarding Soon'", asy
   expect(txBookingDeleteMock).not.toHaveBeenCalled();
 });
 
-test("deleteBooking deletes a trip with tripStatus 'Upcoming'", async () => {
+test("deleteBooking sets deletedAt instead of hard-deleting a trip with tripStatus 'Upcoming'", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   txBookingFindUniqueMock.mockResolvedValue({ tripStatus: "Upcoming" });
-  txBookingDeleteMock.mockResolvedValue({ id: "booking-1" });
+  txBookingUpdateMock.mockResolvedValue({ id: "booking-1" });
   const result = await deleteBooking("booking-1");
   expect(result).toEqual({ success: true });
-  expect(txBookingDeleteMock).toHaveBeenCalledWith({ where: { id: "booking-1" } });
+  expect(txBookingUpdateMock).toHaveBeenCalledWith({
+    where: { id: "booking-1" },
+    data: { deletedAt: expect.any(Date) },
+  });
+  expect(txBookingDeleteMock).not.toHaveBeenCalled();
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "booking.delete",
+      entityType: "booking",
+      entityId: "booking-1",
+    }),
+  });
 });
 
 test("updateBooking returns Forbidden for a non-admin caller", async () => {
