@@ -338,6 +338,7 @@ test("getBookingDetail returns the shaped booking data for an admin caller", asy
         state: "active",
       },
     ],
+    payments: [],
   });
 
   const result = await getBookingDetail("booking-1");
@@ -346,6 +347,32 @@ test("getBookingDetail returns the shaped booking data for an admin caller", asy
     id: "booking-1",
     customer: { accountStatus: "active" },
     itinerary: [expect.objectContaining({ title: "Arrival", state: "active" })],
+  });
+});
+
+test("getBookingDetail includes the booking's payments, formatted", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaBookingFindUniqueMock.mockResolvedValue({
+    id: "booking-1",
+    bookingCode: "TP-12345",
+    customer: { id: "c1", name: "Sarah Jenkins", email: "sarah@example.com", phone: null, accountStatus: "active" },
+    manager: null,
+    destination: "Bali",
+    packageName: "Bali Luxury Escape",
+    startDate: new Date("2026-01-10"),
+    endDate: new Date("2026-01-17"),
+    guests: "2 Adults",
+    totalPrice: "7987.00",
+    paymentStatus: "Partially Paid",
+    tripStatus: "In Progress",
+    itineraryItems: [],
+    payments: [{ id: "p1", amount: "500.00", paidAt: new Date("2026-12-01") }],
+  });
+
+  const result = await getBookingDetail("booking-1");
+
+  expect(result).toMatchObject({
+    payments: [{ id: "p1", amount: "$500.00" }],
   });
 });
 

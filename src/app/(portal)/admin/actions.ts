@@ -84,6 +84,7 @@ export interface BookingDetail {
     dateTime: string;
     state: "done" | "active" | "upcoming";
   }>;
+  payments: Array<{ id: string; amount: string; paidAt: string | null }>;
 }
 
 /**
@@ -282,6 +283,7 @@ export async function getBookingDetail(
       customer: true,
       manager: true,
       itineraryItems: { orderBy: { dayNumber: "asc" } },
+      payments: { orderBy: { paidAt: "desc" } },
     },
   });
 
@@ -322,6 +324,11 @@ export async function getBookingDetail(
       location: item.location,
       dateTime: new Date(item.dateTime).toISOString(),
       state: item.state,
+    })),
+    payments: booking.payments.map((payment) => ({
+      id: payment.id,
+      amount: formatCurrency(payment.amount),
+      paidAt: payment.paidAt ? new Date(payment.paidAt).toISOString() : null,
     })),
   };
 }

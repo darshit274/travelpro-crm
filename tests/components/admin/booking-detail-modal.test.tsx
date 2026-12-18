@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BookingDetailModal } from "@/components/admin/booking-detail-modal";
 
 const getBookingDetailMock = vi.fn();
 const reassignBookingManagerMock = vi.fn();
+const recordPaymentMock = vi.fn();
 
 vi.mock("@/app/(portal)/admin/actions", () => ({
   getBookingDetail: (...args: unknown[]) => getBookingDetailMock(...args),
   reassignBookingManager: (...args: unknown[]) =>
     reassignBookingManagerMock(...args),
+}));
+
+vi.mock("@/app/(portal)/admin/payments-actions", () => ({
+  recordPayment: (...args: unknown[]) => recordPaymentMock(...args),
 }));
 
 const baseDetail = {
@@ -41,11 +47,13 @@ const baseDetail = {
       state: "active" as const,
     },
   ],
+  payments: [] as Array<{ id: string; amount: string; paidAt: string | null }>,
 };
 
 beforeEach(() => {
   getBookingDetailMock.mockReset();
   reassignBookingManagerMock.mockReset();
+  recordPaymentMock.mockReset();
 });
 
 test("renders an icon-only close button instead of the word 'Close'", async () => {
@@ -105,4 +113,28 @@ test("prefixes each Customer Details row with its matching icon", async () => {
   for (const row of rows) {
     expect(row.querySelector("svg")).not.toBeNull();
   }
+});
+
+test("shows past payments and a Record Payment form", async () => {
+  getBookingDetailMock.mockResolvedValue({
+    ...baseDetail,
+    payments: [{ id: "p1", amount: "$500.00", paidAt: "2026-12-01T00:00:00.000Z" }],
+  });
+  render(<BookingDetailModal bookingId="b1" onClose={() => {}} managers={[]} />);
+
+  expect(await screen.findByText("$500.00")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /record payment/i })).toBeInTheDocument();
+});
+
+test("submitting the Record Payment form calls recordPayment and refetches", async () => {
+  getBookingDetailMock.mockResolvedValue(baseDetail);
+  recordPaymentMock.mockResolvedValue({ success: true });
+  render(<BookingDetailModal bookingId="b1" onClose={() => {}} managers={[]} />);
+
+  await screen.findByText("Sarah Jenkins");
+  await userEvent.type(screen.getByLabelText(/amount/i), "500");
+  await userEvent.click(screen.getByRole("button", { name: /record payment/i }));
+
+  expect(recordPaymentMock).toHaveBeenCalledWith("b1", 500);
+  expect(getBookingDetailMock).toHaveBeenCalledTimes(2);
 });

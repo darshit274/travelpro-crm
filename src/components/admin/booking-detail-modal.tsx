@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   getBookingDetail,
   reassignBookingManager,
   type BookingDetail,
 } from "@/app/(portal)/admin/actions";
+import { recordPayment } from "@/app/(portal)/admin/payments-actions";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
 import { tripStatusBadgeClassName } from "@/lib/trip-status";
@@ -35,6 +36,8 @@ export function BookingDetailModal(props: {
   const [detail, setDetail] = useState<BookingDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isReassigning, setIsReassigning] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [isRecordingPayment, setIsRecordingPayment] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +91,31 @@ export function BookingDetailModal(props: {
       setError("Something went wrong reassigning this booking. Please try again.");
     } finally {
       setIsReassigning(false);
+    }
+  }
+
+  async function handleRecordPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!bookingId) return;
+
+    setIsRecordingPayment(true);
+    try {
+      const result = await recordPayment(bookingId, Number(paymentAmount));
+
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+
+      setPaymentAmount("");
+      const refreshed = await getBookingDetail(bookingId);
+      if (!("error" in refreshed)) {
+        setDetail(refreshed);
+      }
+    } catch {
+      setError("Something went wrong recording this payment. Please try again.");
+    } finally {
+      setIsRecordingPayment(false);
     }
   }
 
@@ -174,6 +202,55 @@ export function BookingDetailModal(props: {
                     </span>
                   </p>
                 </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Payments
+                </h4>
+                {detail.payments.length === 0 ? (
+                  <p className="text-xs text-slate-500">No payments recorded yet.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {detail.payments.map((payment) => (
+                      <li
+                        key={payment.id}
+                        className="flex items-center justify-between text-xs text-slate-700"
+                      >
+                        <span className="font-bold text-emerald-700">{payment.amount}</span>
+                        <span className="text-slate-400">
+                          {payment.paidAt ? new Date(payment.paidAt).toLocaleDateString() : "—"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form onSubmit={handleRecordPayment} className="flex items-end gap-2 pt-2 border-t border-slate-200">
+                  <div className="flex-1">
+                    <label
+                      htmlFor="record-payment-amount"
+                      className="block text-[10px] font-bold uppercase text-slate-500 mb-1"
+                    >
+                      Amount
+                    </label>
+                    <input
+                      id="record-payment-amount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={paymentAmount}
+                      onChange={(event) => setPaymentAmount(event.target.value)}
+                      className="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isRecordingPayment || !paymentAmount}
+                    className="px-3 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl disabled:opacity-50"
+                  >
+                    Record Payment
+                  </button>
+                </form>
               </div>
 
               <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50/50 space-y-3">
