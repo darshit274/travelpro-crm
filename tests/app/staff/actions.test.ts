@@ -17,9 +17,11 @@ vi.mock("@/lib/auth/roles", async () => {
 
 const checkpointFindUniqueMock = vi.fn();
 const checkpointUpdateMock = vi.fn();
+const auditLogCreateMock = vi.fn();
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     checkpoint: { findUnique: checkpointFindUniqueMock, update: checkpointUpdateMock },
+    auditLog: { create: auditLogCreateMock },
   },
 }));
 
@@ -71,5 +73,13 @@ test("markCheckpointComplete updates isCompleted when the caller owns the checkp
   expect(checkpointUpdateMock).toHaveBeenCalledWith({
     where: { id: "cp-1" },
     data: { isCompleted: true },
+  });
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "staff-1",
+      action: "checkpoint.complete",
+      entityType: "checkpoint",
+      entityId: "cp-1",
+    }),
   });
 });

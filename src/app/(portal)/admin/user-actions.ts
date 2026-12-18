@@ -6,6 +6,7 @@ import { deleteUserAccount, updateUserEmail } from "@/lib/auth/admin";
 import { prisma } from "@/lib/prisma";
 import { LIVE_TRIP_STATUSES } from "@/lib/admin/live-trip-status";
 import { formatDateRange } from "@/lib/admin/booking-rows";
+import { recordAudit } from "@/lib/audit/log";
 
 export interface UserEditValues {
   id: string;
@@ -44,22 +45,31 @@ export interface CustomerProfile {
 }
 
 /**
- * Resolves the signed-in caller's role for this request. Every action in
- * this file calls this first and bails out before touching the database if
- * the caller isn't an admin. A second, small, private copy of the same
- * check in `actions.ts` — kept per that file's existing precedent of each
- * action file owning this check rather than importing across the two.
+ * Resolves the signed-in caller for this request, but only if their role is
+ * admin. Every action in this file calls this first and bails out before
+ * touching the database otherwise. A second, small, private copy of the
+ * same check in `actions.ts` — kept per that file's existing precedent of
+ * each action file owning this check rather than importing across the two.
  */
-async function isAdminCaller(): Promise<boolean> {
+async function getAdminCaller(): Promise<{ id: string; email: string } | null> {
   const supabase = await createServerSupabaseClient();
   const role = await getSessionRole(supabase);
-  return role === "admin";
+  if (role !== "admin") {
+    return null;
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return null;
+  }
+  return { id: user.id, email: user.email ?? "unknown" };
 }
 
 export async function getUserEditValues(
   userId: string
 ): Promise<UserEditValues | { error: string }> {
-  if (!(await isAdminCaller())) {
+  if (!(await getAdminCaller())) {
     return { error: "Forbidden" };
   }
 
@@ -85,7 +95,8 @@ export async function updateUser(
   userId: string,
   input: UpdateUserInput
 ): Promise<{ error: string } | { success: true }> {
-  if (!(await isAdminCaller())) {
+  const caller = await getAdminCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
@@ -135,13 +146,23 @@ export async function updateUser(
     }
   }
 
+  await recordAudit({
+    actorId: caller.id,
+    actorName: caller.email,
+    action: "user.update",
+    entityType: "user",
+    entityId: userId,
+    summary: `Updated account ${input.name} (${input.email})`,
+  });
+
   return { success: true };
 }
 
 export async function deleteUser(
   userId: string
 ): Promise<{ error: string } | { success: true }> {
-  if (!(await isAdminCaller())) {
+  const caller = await getAdminCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
@@ -236,13 +257,22 @@ export async function deleteUser(
     };
   }
 
+  await recordAudit({
+    actorId: caller.id,
+    actorName: caller.email,
+    action: "user.delete",
+    entityType: "user",
+    entityId: userId,
+    summary: `Deleted ${user.role} account ${user.name} (${user.email})`,
+  });
+
   return { success: true };
 }
 
 export async function getCustomerProfile(
   customerId: string
 ): Promise<CustomerProfile | { error: string }> {
-  if (!(await isAdminCaller())) {
+  if (!(await getAdminCaller())) {
     return { error: "Forbidden" };
   }
 

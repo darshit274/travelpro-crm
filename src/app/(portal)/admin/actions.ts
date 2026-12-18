@@ -6,6 +6,7 @@ import { createUserWithRole } from "@/lib/auth/admin";
 import { prisma } from "@/lib/prisma";
 import { isLiveTripStatus } from "@/lib/admin/live-trip-status";
 import { formatCurrency } from "@/lib/format";
+import { recordAudit } from "@/lib/audit/log";
 
 /**
  * The only trip-status values that exist anywhere in this codebase (see
@@ -86,14 +87,25 @@ export interface BookingDetail {
 }
 
 /**
- * Resolves the signed-in caller's role for this request. Every action in
- * this file calls this first and bails out before touching the database if
- * the caller isn't an admin.
+ * Resolves the signed-in caller for this request, but only if their role is
+ * admin. Every action in this file calls this first and bails out before
+ * touching the database otherwise. The returned id/email (not a Prisma
+ * lookup — already on the auth session) are what mutating actions pass to
+ * `recordAudit`.
  */
-async function isAdminCaller(): Promise<boolean> {
+async function getAdminCaller(): Promise<{ id: string; email: string } | null> {
   const supabase = await createServerSupabaseClient();
   const role = await getSessionRole(supabase);
-  return role === "admin";
+  if (role !== "admin") {
+    return null;
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return null;
+  }
+  return { id: user.id, email: user.email ?? "unknown" };
 }
 
 /**
@@ -112,7 +124,8 @@ async function findStaffManager(
 export async function createBooking(
   input: CreateBookingInput
 ): Promise<{ error: string } | { bookingId: string }> {
-  if (!(await isAdminCaller())) {
+  const caller = await getAdminCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
@@ -181,6 +194,15 @@ export async function createBooking(
       },
     });
 
+    await recordAudit({
+      actorId: caller.id,
+      actorName: caller.email,
+      action: "booking.create",
+      entityType: "booking",
+      entityId: created.id,
+      summary: `Created booking ${bookingCode} to ${input.destination}`,
+    });
+
     return { bookingId: created.id };
   } catch {
     return {
@@ -193,11 +215,13 @@ export async function reassignBookingManager(
   bookingId: string,
   managerId: string
 ): Promise<{ error: string } | { success: true }> {
-  if (!(await isAdminCaller())) {
+  const caller = await getAdminCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
-  if (!(await findStaffManager(managerId))) {
+  const manager = await findStaffManager(managerId);
+  if (!manager) {
     return { error: "That manager doesn't exist." };
   }
 
@@ -206,13 +230,22 @@ export async function reassignBookingManager(
     data: { managerId },
   });
 
+  await recordAudit({
+    actorId: caller.id,
+    actorName: caller.email,
+    action: "booking.reassign_manager",
+    entityType: "booking",
+    entityId: bookingId,
+    summary: `Reassigned booking to ${manager.name}`,
+  });
+
   return { success: true };
 }
 
 export async function getBookingDetail(
   bookingId: string
 ): Promise<BookingDetail | { error: string }> {
-  if (!(await isAdminCaller())) {
+  if (!(await getAdminCaller())) {
     return { error: "Forbidden" };
   }
 
@@ -269,7 +302,7 @@ export async function getBookingDetail(
 export async function getBookingEditValues(
   bookingId: string
 ): Promise<BookingEditValues | { error: string }> {
-  if (!(await isAdminCaller())) {
+  if (!(await getAdminCaller())) {
     return { error: "Forbidden" };
   }
 
@@ -296,7 +329,8 @@ export async function updateBooking(
   bookingId: string,
   input: UpdateBookingInput
 ): Promise<{ error: string } | { success: true }> {
-  if (!(await isAdminCaller())) {
+  const caller = await getAdminCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
@@ -330,6 +364,15 @@ export async function updateBooking(
       },
     });
 
+    await recordAudit({
+      actorId: caller.id,
+      actorName: caller.email,
+      action: "booking.update",
+      entityType: "booking",
+      entityId: bookingId,
+      summary: `Updated booking: trip status ${input.tripStatus}, payment status ${input.paymentStatus}`,
+    });
+
     return { success: true };
   } catch {
     return {
@@ -341,7 +384,8 @@ export async function updateBooking(
 export async function deleteBooking(
   bookingId: string
 ): Promise<{ error: string } | { success: true }> {
-  if (!(await isAdminCaller())) {
+  const caller = await getAdminCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
@@ -361,6 +405,15 @@ export async function deleteBooking(
       }
 
       await tx.booking.delete({ where: { id: bookingId } });
+    });
+
+    await recordAudit({
+      actorId: caller.id,
+      actorName: caller.email,
+      action: "booking.delete",
+      entityType: "booking",
+      entityId: bookingId,
+      summary: `Deleted booking ${bookingId}`,
     });
 
     return { success: true };

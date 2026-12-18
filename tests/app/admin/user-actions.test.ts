@@ -1,6 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-const createServerSupabaseClientMock = vi.fn(async () => ({}));
+const getUserMock = vi.fn(async () => ({
+  data: { user: { id: "admin-1", email: "admin@travelpro.demo" } },
+}));
+const createServerSupabaseClientMock = vi.fn(async () => ({
+  auth: { getUser: getUserMock },
+}));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: createServerSupabaseClientMock }));
 
 const getSessionRoleMock = vi.fn();
@@ -21,9 +26,11 @@ const txBookingUpdateManyMock = vi.fn();
 const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) =>
   callback({ booking: { findFirst: txBookingFindFirstMock, updateMany: txBookingUpdateManyMock } })
 );
+const auditLogCreateMock = vi.fn();
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: userFindUniqueMock, update: userUpdateMock, delete: userDeleteMock },
+    auditLog: { create: auditLogCreateMock },
     $transaction: transactionMock,
   },
 }));
@@ -64,6 +71,14 @@ test("updateUser updates name/email/phone plus staff-only fields when role is st
     data: expect.objectContaining({ name: "Elena R", region: "Americas", capacity: 6 }),
   });
   expect(updateUserEmailMock).not.toHaveBeenCalled(); // email unchanged
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "user.update",
+      entityType: "user",
+      entityId: "s1",
+    }),
+  });
 });
 
 test("updateUser updates the Supabase Auth email when the email changes, Prisma first", async () => {
@@ -156,6 +171,14 @@ test("deleteUser unassigns a staff member's other bookings, then deletes the Aut
   expect(txBookingUpdateManyMock).toHaveBeenCalledWith({ where: { managerId: "s1" }, data: { managerId: null } });
   expect(deleteUserAccountMock).toHaveBeenCalledWith("s1");
   expect(userDeleteMock).toHaveBeenCalledWith({ where: { id: "s1" } });
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "user.delete",
+      entityType: "user",
+      entityId: "s1",
+    }),
+  });
 });
 
 test("deleteUser deletes a customer with no live booking: Auth user before the Prisma row", async () => {

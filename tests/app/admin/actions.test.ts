@@ -1,6 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-const createServerSupabaseClientMock = vi.fn(async () => ({}));
+const getUserMock = vi.fn(async () => ({
+  data: { user: { id: "admin-1", email: "admin@travelpro.demo" } },
+}));
+const createServerSupabaseClientMock = vi.fn(async () => ({
+  auth: { getUser: getUserMock },
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
 }));
@@ -24,6 +29,7 @@ const txBookingDeleteMock = vi.fn();
 const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) =>
   callback({ booking: { findUnique: txBookingFindUniqueMock, delete: txBookingDeleteMock } })
 );
+const auditLogCreateMock = vi.fn();
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: prismaUserFindUniqueMock },
@@ -32,6 +38,7 @@ vi.mock("@/lib/prisma", () => ({
       update: prismaBookingUpdateMock,
       findUnique: prismaBookingFindUniqueMock,
     },
+    auditLog: { create: auditLogCreateMock },
     $transaction: transactionMock,
   },
 }));
@@ -115,6 +122,26 @@ test("createBooking invites a new customer and creates the booking when the emai
     expect.objectContaining({ data: expect.objectContaining({ customerId: "new-customer-id" }) })
   );
   expect(result).toEqual({ bookingId: "booking-1" });
+});
+
+test("createBooking records an audit log entry on success", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockImplementation(async ({ where }) =>
+    where.id ? { id: "manager-1", role: "staff" } : null
+  );
+  createUserWithRoleMock.mockResolvedValue({ id: "new-customer-id" });
+  prismaBookingCreateMock.mockResolvedValue({ id: "booking-1" });
+
+  await createBooking(validInput);
+
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "booking.create",
+      entityType: "booking",
+      entityId: "booking-1",
+    }),
+  });
 });
 
 test("createBooking returns an error instead of throwing when createUserWithRole rejects", async () => {
@@ -234,6 +261,22 @@ test("reassignBookingManager errors when the target id is a customer, not staff"
 
   expect(result).toEqual({ error: "That manager doesn't exist." });
   expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
+});
+
+test("reassignBookingManager records an audit log entry on success", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  prismaUserFindUniqueMock.mockResolvedValue({ id: "staff-2", role: "staff" });
+
+  await reassignBookingManager("booking-1", "staff-2");
+
+  expect(auditLogCreateMock).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      actorId: "admin-1",
+      action: "booking.reassign_manager",
+      entityType: "booking",
+      entityId: "booking-1",
+    }),
+  });
 });
 
 test("getBookingDetail returns the shaped booking data for an admin caller", async () => {

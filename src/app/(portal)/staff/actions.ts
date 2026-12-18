@@ -3,14 +3,15 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/auth/roles";
 import { prisma } from "@/lib/prisma";
+import { recordAudit } from "@/lib/audit/log";
 
 /**
- * Resolves the signed-in caller's id, but only if their role is staff.
- * Every mutation in this file calls this first and bails out before
- * touching the database otherwise — mirrors the admin portal's
- * `isAdminCaller` in `src/app/(portal)/admin/actions.ts`.
+ * Resolves the signed-in caller, but only if their role is staff. Every
+ * mutation in this file calls this first and bails out before touching the
+ * database otherwise — mirrors the admin portal's `getAdminCaller` in
+ * `src/app/(portal)/admin/actions.ts`.
  */
-async function requireStaffCallerId(): Promise<string | null> {
+async function requireStaffCaller(): Promise<{ id: string; email: string } | null> {
   const supabase = await createServerSupabaseClient();
   const role = await getSessionRole(supabase);
   if (role !== "staff") {
@@ -19,7 +20,10 @@ async function requireStaffCallerId(): Promise<string | null> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user?.id ?? null;
+  if (!user) {
+    return null;
+  }
+  return { id: user.id, email: user.email ?? "unknown" };
 }
 
 /**
@@ -30,8 +34,8 @@ async function requireStaffCallerId(): Promise<string | null> {
 export async function markCheckpointComplete(
   checkpointId: string
 ): Promise<{ error: string } | { success: true }> {
-  const staffId = await requireStaffCallerId();
-  if (!staffId) {
+  const caller = await requireStaffCaller();
+  if (!caller) {
     return { error: "Forbidden" };
   }
 
@@ -39,13 +43,22 @@ export async function markCheckpointComplete(
     where: { id: checkpointId },
   });
 
-  if (!checkpoint || checkpoint.staffId !== staffId) {
+  if (!checkpoint || checkpoint.staffId !== caller.id) {
     return { error: "Checkpoint not found." };
   }
 
   await prisma.checkpoint.update({
     where: { id: checkpointId },
     data: { isCompleted: true },
+  });
+
+  await recordAudit({
+    actorId: caller.id,
+    actorName: caller.email,
+    action: "checkpoint.complete",
+    entityType: "checkpoint",
+    entityId: checkpointId,
+    summary: `Marked checkpoint complete`,
   });
 
   return { success: true };
