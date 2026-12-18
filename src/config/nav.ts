@@ -33,6 +33,7 @@ export const navConfig: Record<UserRole, RoleNav> = {
       { id: "customers", label: "Customers & Bookings", href: "/admin/customers", icon: "users" },
       { id: "staff", label: "Trip Managers (Staff)", href: "/admin/staff", icon: "user-check" },
       { id: "reports", label: "Revenue & Reports", href: "/admin/reports", icon: "bar-chart-3" },
+      { id: "activity", label: "Activity Log", href: "/admin/activity", icon: "history" },
     ],
   },
   staff: {
