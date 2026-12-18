@@ -3,6 +3,7 @@ import { Icon } from "@/components/shared/icon";
 import { KpiCard } from "@/components/admin/kpi-card";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { TopDestinations } from "@/components/admin/top-destinations";
+import { ManagerPerformanceTable } from "@/components/admin/manager-performance-table";
 import { PAID_PAYMENT_STATUSES } from "@/lib/admin/booking-status";
 
 const MONTH_LABELS = [
@@ -35,6 +36,8 @@ type RevenueBookingRow = {
   destination: string;
   createdAt: Date;
   customerId: string;
+  managerId: string | null;
+  manager: { name: string } | null;
 };
 
 /**
@@ -47,14 +50,25 @@ type RevenueBookingRow = {
  * payment status. Does not use `AdminPageClient`: no booking-detail/new-
  * booking modal belongs on this page.
  */
-export default async function Page(): Promise<JSX.Element> {
+export default async function Page({
+  searchParams = {},
+}: {
+  searchParams?: { from?: string; to?: string };
+} = {}): Promise<JSX.Element> {
+  const { from, to } = searchParams;
+  const createdAt =
+    from && to ? { createdAt: { gte: new Date(from), lte: new Date(to) } } : {};
+
   const bookings: RevenueBookingRow[] = await prisma.booking.findMany({
+    where: createdAt,
     select: {
       totalPrice: true,
       paymentStatus: true,
       destination: true,
       createdAt: true,
       customerId: true,
+      managerId: true,
+      manager: { select: { name: true } },
     },
   });
 
@@ -106,8 +120,58 @@ export default async function Page(): Promise<JSX.Element> {
     amount: monthlyTotals.get(label) ?? 0,
   }));
 
+  const managerTotals = new Map<
+    string,
+    { managerName: string; revenueTotal: number; bookingCount: number }
+  >();
+  for (const booking of paidBookings) {
+    if (!booking.managerId || !booking.manager) continue;
+    const entry = managerTotals.get(booking.managerId) ?? {
+      managerName: booking.manager.name,
+      revenueTotal: 0,
+      bookingCount: 0,
+    };
+    entry.revenueTotal += Number(booking.totalPrice);
+    entry.bookingCount += 1;
+    managerTotals.set(booking.managerId, entry);
+  }
+  const managerRows = [...managerTotals.values()]
+    .sort((a, b) => b.revenueTotal - a.revenueTotal)
+    .map((entry) => ({
+      managerName: entry.managerName,
+      bookingCount: entry.bookingCount,
+      revenueTotal: formatRevenue(entry.revenueTotal),
+    }));
+
   return (
     <div className="space-y-6">
+      <form method="get" className="flex items-end gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">From</label>
+          <input
+            name="from"
+            type="date"
+            defaultValue={from}
+            className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">To</label>
+          <input
+            name="to"
+            type="date"
+            defaultValue={to}
+            className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          className="px-3.5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl"
+        >
+          Filter
+        </button>
+      </form>
+
       <div className="grid sm:grid-cols-3 gap-4">
         <KpiCard
           title="YTD Revenue"
@@ -145,6 +209,8 @@ export default async function Page(): Promise<JSX.Element> {
         </div>
         <TopDestinations destinations={destinations} />
       </div>
+
+      <ManagerPerformanceTable rows={managerRows} />
     </div>
   );
 }
