@@ -8,7 +8,7 @@ import {
 } from "@/app/(portal)/admin/actions";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
-import { tripStatusBadgeClassName } from "./trip-status";
+import { tripStatusBadgeClassName } from "@/lib/trip-status";
 
 const TIMELINE_DOT_CLASSNAME: Record<
   BookingDetail["itinerary"][number]["state"],

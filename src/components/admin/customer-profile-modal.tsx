@@ -7,7 +7,7 @@ import {
 } from "@/app/(portal)/admin/user-actions";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
-import { tripStatusBadgeClassName } from "./trip-status";
+import { tripStatusBadgeClassName } from "@/lib/trip-status";
 
 /**
  * Overlay modal showing a single customer's profile: account fields

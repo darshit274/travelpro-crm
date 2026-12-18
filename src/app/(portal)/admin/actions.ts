@@ -5,6 +5,7 @@ import { getSessionRole } from "@/lib/auth/roles";
 import { createUserWithRole } from "@/lib/auth/admin";
 import { prisma } from "@/lib/prisma";
 import { isLiveTripStatus } from "@/lib/admin/live-trip-status";
+import { formatCurrency } from "@/lib/format";
 
 /**
  * The only trip-status values that exist anywhere in this codebase (see
@@ -376,16 +377,4 @@ export async function deleteBooking(
       error: "Something went wrong deleting this trip. Try again.",
     };
   }
-}
-
-/**
- * Formats a Prisma `Decimal`/string/number total price as a currency
- * string, e.g. "$7,987.00".
- */
-function formatCurrency(value: unknown): string {
-  const amount = Number(value);
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(amount);
 }

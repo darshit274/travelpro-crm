@@ -1,5 +1,70 @@
-import { PortalPlaceholder } from "@/components/portal-placeholder";
+import { prisma } from "@/lib/prisma";
+import { getCustomerUserId } from "@/lib/customer/session";
+import { Icon, type IconName } from "@/components/shared/icon";
+import { CustomerEmptyState } from "@/components/customer/empty-state";
 
-export default function Page(): JSX.Element {
-  return <PortalPlaceholder title="Tickets & Vouchers" />;
+const DOCUMENT_TYPE_ICON: Record<string, IconName> = {
+  flight: "plane",
+  hotel: "map-pin",
+  excursion: "compass",
+};
+
+const DOCUMENT_TYPE_COLOR: Record<string, string> = {
+  flight: "bg-sky-50 text-sky-600",
+  hotel: "bg-teal-50 text-teal-600",
+  excursion: "bg-amber-50 text-amber-600",
+};
+
+/**
+ * Customer portal "Tickets & Vouchers" page — every `Document` row
+ * attached to any of the customer's bookings (flight e-tickets, hotel
+ * vouchers, excursion tickets), newest first.
+ */
+export default async function Page(): Promise<JSX.Element> {
+  const userId = await getCustomerUserId();
+
+  const documents = userId
+    ? await prisma.document.findMany({
+        where: { booking: { customerId: userId } },
+        include: { booking: true },
+        orderBy: { createdAt: "desc" },
+      })
+    : [];
+
+  if (documents.length === 0) {
+    return (
+      <CustomerEmptyState
+        icon="ticket"
+        title="No tickets or vouchers yet"
+        message="Flight e-tickets, hotel vouchers, and excursion tickets your trip manager uploads will show up here."
+      />
+    );
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {documents.map((document) => (
+        <a
+          key={document.id}
+          href={document.fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-300"
+        >
+          <div
+            className={`rounded-2xl p-3 ${DOCUMENT_TYPE_COLOR[document.type] ?? "bg-slate-50 text-slate-600"}`}
+          >
+            <Icon name={DOCUMENT_TYPE_ICON[document.type] ?? "file-text"} className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="font-bold text-slate-900">{document.title}</p>
+            <p className="text-xs text-slate-500">
+              {document.booking.destination} · {document.booking.packageName}
+            </p>
+          </div>
+          <Icon name="download" className="ml-auto h-4 w-4 text-slate-300" />
+        </a>
+      ))}
+    </div>
+  );
 }

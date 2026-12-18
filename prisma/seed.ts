@@ -81,6 +81,14 @@ type SampleBooking = {
   }>;
 };
 
+type SampleDocument = {
+  bookingCode: string;
+  type: "flight" | "hotel" | "excursion";
+  title: string;
+  fileUrl: string;
+  uploaderEmail: string;
+};
+
 async function main() {
   if (process.env.SEED_DEMO_ACCOUNTS !== "true") {
     console.log(
@@ -296,6 +304,34 @@ async function main() {
     },
   ];
 
+  // --- Sample documents (boarding pass/vouchers/tickets) for TP-DEMO-1,
+  // so the customer portal's "Tickets & Vouchers" page has real content.
+  // There's no file storage wired up yet, so `fileUrl` points at a
+  // well-known public dummy PDF rather than an actual uploaded file.
+  const SAMPLE_DOCUMENTS: SampleDocument[] = [
+    {
+      bookingCode: "TP-DEMO-1",
+      type: "flight",
+      title: "Flight E-Ticket — ZRH Round Trip",
+      fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      uploaderEmail: "staff@travelpro.demo",
+    },
+    {
+      bookingCode: "TP-DEMO-1",
+      type: "hotel",
+      title: "Baur au Lac Hotel Voucher",
+      fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      uploaderEmail: "staff@travelpro.demo",
+    },
+    {
+      bookingCode: "TP-DEMO-1",
+      type: "excursion",
+      title: "Jungfraujoch Excursion Ticket",
+      fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      uploaderEmail: "staff@travelpro.demo",
+    },
+  ];
+
   for (const booking of SAMPLE_BOOKINGS) {
     // Idempotency: each sample booking has a fixed, hardcoded bookingCode.
     // A booking's itinerary items and checkpoints have no natural unique
@@ -367,6 +403,52 @@ async function main() {
     });
 
     console.log(`Seeded booking ${booking.bookingCode}.`);
+  }
+
+  // --- Documents, independent of whether their booking was already
+  // seeded above (idempotency check by bookingId + title, since a
+  // Document has no natural unique key of its own).
+  for (const doc of SAMPLE_DOCUMENTS) {
+    const booking = await prisma.booking.findUnique({
+      where: { bookingCode: doc.bookingCode },
+    });
+
+    if (!booking) {
+      throw new Error(
+        `Expected booking ${doc.bookingCode} to already be seeded before document "${doc.title}" can reference it.`
+      );
+    }
+
+    const existingDocument = await prisma.document.findFirst({
+      where: { bookingId: booking.id, title: doc.title },
+    });
+
+    if (existingDocument) {
+      console.log(`Skipping document "${doc.title}" — already seeded.`);
+      continue;
+    }
+
+    const uploader = await prisma.user.findUnique({
+      where: { email: doc.uploaderEmail },
+    });
+
+    if (!uploader) {
+      throw new Error(
+        `Expected ${doc.uploaderEmail} to already be seeded before document "${doc.title}" can reference it as uploader.`
+      );
+    }
+
+    await prisma.document.create({
+      data: {
+        bookingId: booking.id,
+        type: doc.type,
+        title: doc.title,
+        fileUrl: doc.fileUrl,
+        uploadedBy: uploader.id,
+      },
+    });
+
+    console.log(`Seeded document "${doc.title}" on ${doc.bookingCode}.`);
   }
 }
 
