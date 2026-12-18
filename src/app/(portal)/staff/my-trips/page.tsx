@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/format";
 import { tripStatusBadgeClassName } from "@/lib/trip-status";
 import { Avatar } from "@/components/shared/avatar";
 import { PortalEmptyState } from "@/components/shared/empty-state";
+import { ReassignControl } from "@/components/staff/reassign-control";
 
 function formatDate(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -20,6 +21,15 @@ function formatDate(date: Date): string {
  */
 export default async function Page(): Promise<JSX.Element> {
   const userId = await getSessionUserId();
+
+  const caller = userId
+    ? await prisma.user.findUnique({ where: { id: userId }, select: { staffRank: true } })
+    : null;
+  const isSenior = caller?.staffRank === "senior";
+
+  const staffOptions = isSenior
+    ? (await prisma.user.findMany({ where: { role: "staff" }, select: { id: true, name: true } }))
+    : [];
 
   const bookings = userId
     ? await prisma.booking.findMany({
@@ -78,6 +88,15 @@ export default async function Page(): Promise<JSX.Element> {
               </p>
             </div>
           </div>
+          {isSenior && (
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <ReassignControl
+                bookingId={booking.id}
+                currentManagerId={booking.managerId ?? ""}
+                staffOptions={staffOptions}
+              />
+            </div>
+          )}
         </div>
       ))}
     </div>

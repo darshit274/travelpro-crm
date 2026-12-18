@@ -99,6 +99,27 @@ test("reassignBookingManager returns an error for a customer caller", async () =
   expect(prismaBookingUpdateMock).not.toHaveBeenCalled();
 });
 
+test("reassignBookingManager succeeds for a senior staff caller", async () => {
+  getSessionRoleMock.mockResolvedValue("staff");
+  getUserMock.mockResolvedValueOnce({ data: { user: { id: "staff-1", email: "staff1@example.com" } } });
+  prismaUserFindUniqueMock.mockResolvedValueOnce({ id: "staff-1", role: "staff", staffRank: "senior" });
+  prismaUserFindUniqueMock.mockResolvedValueOnce({ id: "manager-2", role: "staff" });
+
+  const result = await reassignBookingManager("b1", "manager-2");
+
+  expect(result).toEqual({ success: true });
+});
+
+test("reassignBookingManager is Forbidden for a junior staff caller", async () => {
+  getSessionRoleMock.mockResolvedValue("staff");
+  getUserMock.mockResolvedValueOnce({ data: { user: { id: "staff-1", email: "staff1@example.com" } } });
+  prismaUserFindUniqueMock.mockResolvedValueOnce({ id: "staff-1", role: "staff", staffRank: "junior" });
+
+  const result = await reassignBookingManager("b1", "manager-2");
+
+  expect(result).toEqual({ error: "Forbidden" });
+});
+
 test("getBookingDetail returns an error for an unauthenticated caller", async () => {
   getSessionRoleMock.mockResolvedValue(null);
 

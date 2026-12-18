@@ -211,11 +211,38 @@ export async function createBooking(
   }
 }
 
+/**
+ * Resolves the signed-in caller for `reassignBookingManager`: an admin, or
+ * a staff member whose own `staffRank` is `"senior"`. Scoped to this one
+ * action rather than folded into `getAdminCaller`, since every other
+ * action in this file stays admin-only.
+ */
+async function getReassignCaller(): Promise<{ id: string; email: string } | null> {
+  const supabase = await createServerSupabaseClient();
+  const role = await getSessionRole(supabase);
+  if (role !== "admin" && role !== "staff") {
+    return null;
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return null;
+  }
+  if (role === "staff") {
+    const caller = await prisma.user.findUnique({ where: { id: user.id } });
+    if (caller?.staffRank !== "senior") {
+      return null;
+    }
+  }
+  return { id: user.id, email: user.email ?? "unknown" };
+}
+
 export async function reassignBookingManager(
   bookingId: string,
   managerId: string
 ): Promise<{ error: string } | { success: true }> {
-  const caller = await getAdminCaller();
+  const caller = await getReassignCaller();
   if (!caller) {
     return { error: "Forbidden" };
   }
