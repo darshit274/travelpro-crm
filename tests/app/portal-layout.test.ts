@@ -3,7 +3,7 @@ import { ROLE_HOME_PATH } from "@/lib/auth/roles";
 
 test("each role's nav labels match the spec exactly", () => {
   expect(navConfig.admin.pages.map(p => p.label)).toEqual([
-    "Overview", "All Ongoing Trips", "Customers & Bookings", "Trip Managers (Staff)", "Revenue & Reports", "Activity Log",
+    "Overview", "All Ongoing Trips", "Customers & Bookings", "Trip Managers (Staff)", "Revenue & Reports", "Activity Log", "Trash",
   ]);
   expect(navConfig.staff.pages.map(p => p.label)).toEqual([
     "My Assigned Trips", "Today's Checkpoints", "Customer Inbox", "Vouchers & Tickets",
