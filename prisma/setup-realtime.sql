@@ -1,0 +1,36 @@
+-- One-time setup for Supabase Realtime on the `messages` table.
+-- Run this ONCE against the Supabase database (via psql or the Supabase
+-- SQL editor) — never by app code. It is not a Prisma migration because
+-- it touches Supabase's own `supabase_realtime` publication, which
+-- `prisma migrate` has no concept of.
+
+-- The SELECT RLS policy that authorizes a Realtime subscription on this
+-- table already exists (migration 20261215225501_rls_policies, policy
+-- `messages_select`) and already satisfies the requirement that it
+-- reference the real, unmapped camelCase column names rather than any
+-- snake_case alias:
+--
+--   create policy messages_select on messages
+--     for select to authenticated
+--     using (
+--       exists (
+--         select 1 from bookings b
+--         where b.id = messages."bookingId"
+--           and (
+--             (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+--             or ((auth.jwt() -> 'app_metadata' ->> 'role') = 'staff' and b."managerId" = auth.uid())
+--             or ((auth.jwt() -> 'app_metadata' ->> 'role') = 'customer' and b."customerId" = auth.uid())
+--           )
+--       )
+--       or "senderId" = auth.uid()
+--       or "receiverId" = auth.uid()
+--     );
+--
+-- Supabase Realtime enforces RLS on every change it broadcasts, so a
+-- client only receives INSERT/UPDATE events for rows this policy already
+-- lets it SELECT — no separate "Realtime policy" is needed.
+
+-- The one step that migration did NOT (and could not) do: add the table
+-- to Supabase's realtime publication, which is what actually turns
+-- change broadcasting on.
+alter publication supabase_realtime add table public.messages;
