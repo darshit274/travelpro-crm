@@ -18,18 +18,21 @@ if (process.env.NODE_ENV !== "production") {
 export const prismaWithDeleted = base;
 
 const SOFT_DELETE_MODELS = new Set(["Booking", "User"]);
-const SOFT_DELETE_DELEGATE: Record<string, "booking" | "user"> = {
-  Booking: "booking",
-  User: "user",
-};
 
 /**
  * The default export: `base` with soft-deleted `Booking`/`User` rows
- * hidden from every read. `findMany`/`findFirst`/`count` get `deletedAt:
- * null` merged into their `where`. `findUnique`/`findUniqueOrThrow` can
- * only filter on `@unique`/`@id` fields, so Prisma's documented
- * workaround is to reroute them to `findFirst`/`findFirstOrThrow` instead,
- * with the same `where` plus `deletedAt: null` merged in.
+ * hidden from every read. Every intercepted operation gets `deletedAt:
+ * null` merged into its `where` and then calls through to the original
+ * operation via `query(args)` — this is what keeps each call correctly
+ * scoped to an enclosing `$transaction`'s connection, unlike rerouting to
+ * a different operation on a separate client would.
+ *
+ * `findUnique`/`findUniqueOrThrow`'s generated TypeScript input type only
+ * allows `@unique`/`@id` fields, but the query engine itself accepts an
+ * extra non-unique field alongside the unique one at runtime (verified
+ * directly against this project's database) — so merging `deletedAt:
+ * null` in works here exactly as it does for `findMany`/`findFirst`/
+ * `count`, just past what the type would let a caller write by hand.
  */
 export const prisma = base.$extends({
   query: {
@@ -53,30 +56,16 @@ export const prisma = base.$extends({
         return query(args);
       },
       async findUnique({ model, args, query }) {
-        if (!SOFT_DELETE_MODELS.has(model)) {
-          return query(args);
+        if (SOFT_DELETE_MODELS.has(model)) {
+          (args.where as Record<string, unknown>).deletedAt = null;
         }
-        // `findUnique`'s `where` type only accepts @unique/@id fields, so
-        // it can't filter on `deletedAt` directly — call `findFirst` on the
-        // unextended `base` client instead, with the same unique criteria
-        // plus `deletedAt: null` merged in.
-        const delegate = SOFT_DELETE_DELEGATE[model];
-        // The delegate's type is a union across the two soft-deleted
-        // models, whose `findFirst` overloads aren't mutually callable —
-        // `any` here is the escape hatch, not a type we need Prisma to
-        // check (the where clause is validated at runtime by the engine).
-        return (base[delegate] as any).findFirst({
-          where: { ...args.where, deletedAt: null },
-        });
+        return query(args);
       },
       async findUniqueOrThrow({ model, args, query }) {
-        if (!SOFT_DELETE_MODELS.has(model)) {
-          return query(args);
+        if (SOFT_DELETE_MODELS.has(model)) {
+          (args.where as Record<string, unknown>).deletedAt = null;
         }
-        const delegate = SOFT_DELETE_DELEGATE[model];
-        return (base[delegate] as any).findFirstOrThrow({
-          where: { ...args.where, deletedAt: null },
-        });
+        return query(args);
       },
     },
   },
