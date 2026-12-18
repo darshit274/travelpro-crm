@@ -45,6 +45,7 @@ export const navConfig: Record<UserRole, RoleNav> = {
       { id: "checkpoints", label: "Today's Checkpoints", href: "/staff/checkpoints", icon: "calendar-check" },
       { id: "inbox", label: "Customer Inbox", href: "/staff/inbox", icon: "message-square" },
       { id: "vouchers", label: "Vouchers & Tickets", href: "/staff/vouchers", icon: "file-text" },
+      { id: "calendar", label: "Calendar", href: "/staff/calendar", icon: "calendar-days" },
     ],
   },
   customer: {

@@ -50,7 +50,7 @@ test("each role's nav labels match the spec exactly", () => {
     "Overview", "All Ongoing Trips", "Customers & Bookings", "Trip Managers (Staff)", "Revenue & Reports", "Calendar", "Activity Log", "Trash",
   ]);
   expect(navConfig.staff.pages.map(p => p.label)).toEqual([
-    "My Assigned Trips", "Today's Checkpoints", "Customer Inbox", "Vouchers & Tickets",
+    "My Assigned Trips", "Today's Checkpoints", "Customer Inbox", "Vouchers & Tickets", "Calendar",
   ]);
   expect(navConfig.customer.pages.map(p => p.label)).toEqual([
     "My Active Trip", "Daily Itinerary", "Tickets & Vouchers", "My Trip Manager",
