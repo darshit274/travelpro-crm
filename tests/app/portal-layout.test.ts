@@ -47,7 +47,7 @@ test("staff nav omits Team Overview for a junior staff member", async () => {
 
 test("each role's nav labels match the spec exactly", () => {
   expect(navConfig.admin.pages.map(p => p.label)).toEqual([
-    "Overview", "All Ongoing Trips", "Customers & Bookings", "Trip Managers (Staff)", "Revenue & Reports", "Activity Log", "Trash",
+    "Overview", "All Ongoing Trips", "Customers & Bookings", "Trip Managers (Staff)", "Revenue & Reports", "Calendar", "Activity Log", "Trash",
   ]);
   expect(navConfig.staff.pages.map(p => p.label)).toEqual([
     "My Assigned Trips", "Today's Checkpoints", "Customer Inbox", "Vouchers & Tickets",
