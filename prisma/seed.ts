@@ -22,10 +22,12 @@ const DEMO_ACCOUNTS: Array<{ email: string; name: string; role: UserRole }> = [
   { email: "customer@travelpro.demo", name: "Sarah Jenkins", role: "customer" },
 ];
 
-// Two additional demo-only staff accounts. These exist purely so the Trip
-// Managers page has more than one populated card to show — nobody is meant
-// to log in as them, so (unlike DEMO_PASSWORD) their password is random and
-// thrown away immediately, never logged or documented.
+// Additional demo-only staff accounts (Trip Managers). These exist purely
+// so the Trip Managers page has more than one populated card to show —
+// nobody is meant to log in as them, so (unlike DEMO_PASSWORD) their
+// password is random and thrown away immediately, never logged or
+// documented. Combined with the one baseline staff account above, this
+// gives 4 named managers in total.
 const DEMO_STAFF_EXTRAS: Array<{
   email: string;
   name: string;
@@ -34,6 +36,24 @@ const DEMO_STAFF_EXTRAS: Array<{
 }> = [
   { email: "marco@travelpro.demo", name: "Marco Dias", region: "Asia Pacific", rating: 4.8 },
   { email: "priya@travelpro.demo", name: "Priya Nair", region: "Americas", rating: 4.9 },
+  { email: "david@travelpro.demo", name: "David Chen", region: "Europe", rating: 4.7 },
+];
+
+// Additional demo-only customer accounts, so the Customers page shows a
+// real directory of people instead of just the one baseline customer.
+// Same shape as DEMO_STAFF_EXTRAS: a thrown-away random password, nobody
+// is meant to log in as them. Combined with the one baseline customer
+// account above, this gives 10 named customers in total.
+const DEMO_CUSTOMER_EXTRAS: Array<{ email: string; name: string }> = [
+  { email: "james@travelpro.demo", name: "James Whitfield" },
+  { email: "olivia@travelpro.demo", name: "Olivia Bennett" },
+  { email: "daniel@travelpro.demo", name: "Daniel Ortiz" },
+  { email: "grace@travelpro.demo", name: "Grace Kim" },
+  { email: "michael@travelpro.demo", name: "Michael Thornton" },
+  { email: "isabella@travelpro.demo", name: "Isabella Rossi" },
+  { email: "ethan@travelpro.demo", name: "Ethan Walker" },
+  { email: "amara@travelpro.demo", name: "Amara Okafor" },
+  { email: "liam@travelpro.demo", name: "Liam Fitzgerald" },
 ];
 
 type SampleBooking = {
@@ -136,14 +156,41 @@ async function main() {
     console.log(`Seeded ${extra.email} (staff).`);
   }
 
-  // --- Avatars for all demo accounts (the 3 baseline + 2 extra demo staff),
-  // so they show a real photo instead of initials throughout the admin
-  // portal. Only fills in `avatarUrl` when it's still null, via
-  // `updateMany`'s `where`, so re-running this seed script never clobbers
-  // an `avatarUrl` a real deployment's admin might have since set.
+  // --- Extra demo-only customers, so the Customers page shows a real
+  // directory of 10 named people instead of just the one baseline
+  // customer. Same idempotency and throwaway-password pattern as the
+  // staff extras above.
+  for (const extra of DEMO_CUSTOMER_EXTRAS) {
+    const existing = await prisma.user.findUnique({
+      where: { email: extra.email },
+    });
+
+    if (existing) {
+      console.log(`Skipping ${extra.email} — already seeded.`);
+      continue;
+    }
+
+    await createUserWithRole({
+      email: extra.email,
+      name: extra.name,
+      role: "customer",
+      // Random, throwaway password — never logged, documented, or meant
+      // for anyone to actually sign in with.
+      password: randomUUID(),
+    });
+
+    console.log(`Seeded ${extra.email} (customer).`);
+  }
+
+  // --- Avatars for all demo accounts (the 3 baseline + 3 extra demo staff +
+  // 9 extra demo customers), so they show a real photo instead of initials
+  // throughout the admin portal. Only fills in `avatarUrl` when it's still
+  // null, via `updateMany`'s `where`, so re-running this seed script never
+  // clobbers an `avatarUrl` a real deployment's admin might have since set.
   const DEMO_AVATAR_EMAILS = [
     ...DEMO_ACCOUNTS.map((account) => account.email),
     ...DEMO_STAFF_EXTRAS.map((extra) => extra.email),
+    ...DEMO_CUSTOMER_EXTRAS.map((extra) => extra.email),
   ];
 
   for (const email of DEMO_AVATAR_EMAILS) {
