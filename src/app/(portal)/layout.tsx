@@ -35,10 +35,14 @@ export default async function PortalLayout({
 
   const profile = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { name: true, avatarUrl: true },
+    select: { name: true, avatarUrl: true, staffRank: true },
   });
 
-  const { badge, pages } = navConfig[role];
+  const { badge, pages: basePages } = navConfig[role];
+  const pages =
+    role === "staff" && profile?.staffRank === "senior"
+      ? [...basePages, { id: "team-overview", label: "Team Overview", href: "/staff/team-overview", icon: "users" as const }]
+      : basePages;
 
   return (
     <PortalShell
