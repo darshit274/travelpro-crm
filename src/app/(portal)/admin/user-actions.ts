@@ -17,6 +17,7 @@ export interface UserEditValues {
   region: string | null;
   status: string | null;
   capacity: number | null;
+  staffRank: "junior" | "senior" | null;
 }
 
 export interface UpdateUserInput {
@@ -26,6 +27,7 @@ export interface UpdateUserInput {
   region?: string | null;
   status?: string | null;
   capacity?: number | null;
+  staffRank?: "junior" | "senior";
 }
 
 export interface CustomerProfile {
@@ -88,6 +90,7 @@ export async function getUserEditValues(
     region: user.region,
     status: user.status,
     capacity: user.capacity,
+    staffRank: user.role === "staff" ? user.staffRank : null,
   };
 }
 
@@ -118,6 +121,7 @@ export async function updateUser(
               region: input.region,
               status: input.status,
               capacity: input.capacity,
+              staffRank: input.staffRank,
             }
           : {}),
       },

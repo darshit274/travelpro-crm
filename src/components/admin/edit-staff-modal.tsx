@@ -74,6 +74,10 @@ export function EditStaffModal(props: {
         capacity: formData.get("capacity")
           ? Number(formData.get("capacity"))
           : null,
+        staffRank:
+          String(formData.get("staffRank") ?? "junior") === "senior"
+            ? "senior"
+            : "junior",
       });
 
       if ("error" in result) {
@@ -218,6 +222,23 @@ export function EditStaffModal(props: {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none"
                 />
               </div>
+            </div>
+            <div>
+              <label
+                htmlFor="edit-staff-rank"
+                className="block text-xs font-semibold text-slate-600 mb-1"
+              >
+                Rank
+              </label>
+              <select
+                id="edit-staff-rank"
+                name="staffRank"
+                defaultValue={values.staffRank ?? "junior"}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500 outline-none"
+              >
+                <option value="junior">Junior</option>
+                <option value="senior">Senior</option>
+              </select>
             </div>
 
             <div className="pt-2 flex justify-end gap-2">

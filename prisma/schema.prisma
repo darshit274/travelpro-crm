@@ -34,6 +34,11 @@ enum AccountStatus {
   active
 }
 
+enum StaffRank {
+  junior
+  senior
+}
+
 model User {
   id            String        @id @db.Uuid
   name          String
@@ -47,6 +52,7 @@ model User {
   rating        Float?
   customFields  Json?         @map("custom_fields")
   accountStatus AccountStatus @default(invited) @map("account_status")
+  staffRank     StaffRank     @default(junior) @map("staff_rank")
   createdAt     DateTime      @default(now())
   deletedAt     DateTime?     @map("deleted_at")
 

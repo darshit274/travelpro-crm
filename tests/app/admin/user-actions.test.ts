@@ -48,7 +48,7 @@ vi.mock("@/lib/prisma", () => ({
 const { getUserEditValues, updateUser, deleteUser, getCustomerProfile, restoreUser, restoreBooking } =
   await import("@/app/(portal)/admin/user-actions");
 
-const staffRecord = { id: "s1", role: "staff", name: "Elena", email: "elena@example.com", phone: null, region: "Europe", status: "Online", capacity: 5 };
+const staffRecord = { id: "s1", role: "staff", name: "Elena", email: "elena@example.com", phone: null, region: "Europe", status: "Online", capacity: 5, staffRank: "junior" };
 const customerRecord = { id: "c1", role: "customer", name: "Sarah", email: "sarah@example.com", phone: null };
 
 afterEach(() => vi.clearAllMocks());
@@ -62,6 +62,18 @@ test("getUserEditValues returns a staff member's full editable field set", async
   getSessionRoleMock.mockResolvedValue("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   expect(await getUserEditValues("s1")).toEqual(staffRecord);
+});
+
+test("getUserEditValues includes staffRank for a staff account", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue({ ...staffRecord, staffRank: "senior" });
+  expect(await getUserEditValues("s1")).toMatchObject({ staffRank: "senior" });
+});
+
+test("getUserEditValues returns staffRank null for a customer account", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue({ ...customerRecord, staffRank: "junior" });
+  expect(await getUserEditValues("c1")).toMatchObject({ staffRank: null });
 });
 
 test("getUserEditValues returns an error for an id that isn't a staff or customer account", async () => {
@@ -89,6 +101,25 @@ test("updateUser updates name/email/phone plus staff-only fields when role is st
       entityId: "s1",
     }),
   });
+});
+
+test("updateUser writes staffRank only when the account is staff", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue(staffRecord);
+  userUpdateMock.mockResolvedValue({});
+  await updateUser("s1", { name: "Elena", email: "elena@example.com", phone: null, staffRank: "senior" });
+  expect(userUpdateMock).toHaveBeenCalledWith(
+    expect.objectContaining({ data: expect.objectContaining({ staffRank: "senior" }) })
+  );
+});
+
+test("updateUser does not write staffRank for a customer account", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue(customerRecord);
+  userUpdateMock.mockResolvedValue({});
+  await updateUser("c1", { name: "Sarah", email: "sarah@example.com", phone: null });
+  const data = userUpdateMock.mock.calls[0][0].data;
+  expect(data).not.toHaveProperty("staffRank");
 });
 
 test("updateUser updates the Supabase Auth email when the email changes, Prisma first", async () => {

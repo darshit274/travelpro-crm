@@ -19,6 +19,7 @@ const sampleValues = {
   region: "Europe",
   status: "Online",
   capacity: 5,
+  staffRank: "junior" as const,
 };
 
 test("renders nothing when staffId is null", () => {
@@ -53,11 +54,19 @@ test("submits the edited fields via updateUser and calls onUpdated/onClose", asy
   await waitFor(() =>
     expect(updateUserMock).toHaveBeenCalledWith(
       "s1",
-      expect.objectContaining({ name: "Elena Rostova" })
+      expect.objectContaining({ name: "Elena Rostova", staffRank: "junior" })
     )
   );
   expect(onUpdated).toHaveBeenCalled();
   expect(onClose).toHaveBeenCalled();
+});
+
+test("shows a rank select with the current value for a staff account", async () => {
+  getUserEditValuesMock.mockResolvedValue(sampleValues);
+  render(
+    <EditStaffModal staffId="s1" onClose={vi.fn()} onUpdated={vi.fn()} />
+  );
+  expect(await screen.findByDisplayValue("Junior")).toBeInTheDocument();
 });
 
 test("shows the error returned by updateUser and does not close", async () => {
