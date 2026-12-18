@@ -48,6 +48,7 @@ model User {
   customFields  Json?         @map("custom_fields")
   accountStatus AccountStatus @default(invited) @map("account_status")
   createdAt     DateTime      @default(now())
+  deletedAt     DateTime?     @map("deleted_at")
 
   bookingsAsCustomer Booking[]    @relation("CustomerBookings")
   bookingsAsManager  Booking[]    @relation("ManagerBookings")
@@ -76,6 +77,7 @@ model Booking {
   tripStatus    String
   customFields  Json?
   createdAt     DateTime @default(now())
+  deletedAt     DateTime? @map("deleted_at")
 
   itineraryItems ItineraryItem[]
   checkpoints    Checkpoint[]
