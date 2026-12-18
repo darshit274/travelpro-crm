@@ -10,11 +10,11 @@ import { Icon } from "@/components/shared/icon";
 import type { NavPage } from "@/config/nav";
 
 /**
- * Admin routes where the topbar search box is shown (Global Constraint):
- * Overview, Trips, and Customers only — hidden on Staff/Reports and on
- * every staff/customer portal route.
+ * Admin routes where the topbar search box is shown: Overview, Trips,
+ * Customers, and Staff — hidden on Reports and on every staff/customer
+ * portal route.
  */
-const SEARCHABLE_PATHS = ["/admin/overview", "/admin/trips", "/admin/customers"];
+const SEARCHABLE_PATHS = ["/admin/overview", "/admin/trips", "/admin/customers", "/admin/staff"];
 
 /**
  * Interactive sidebar + topbar shell shared by all three portals.

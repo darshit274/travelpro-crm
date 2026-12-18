@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { StaffPageClient } from "@/components/admin/staff-page-client";
 import { InviteStaffForm } from "@/components/admin/invite-staff-form";
+import { accountSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
 
 /**
  * Admin "Trip Managers (Staff)" page (async Server Component). Unlike
@@ -11,9 +12,15 @@ import { InviteStaffForm } from "@/components/admin/invite-staff-form";
  * edit/delete modal and confirm-dialog state. `InviteStaffForm` stays
  * here, rendered directly by this Server Component.
  */
-export default async function Page(): Promise<JSX.Element> {
+export default async function Page({
+  searchParams = {},
+}: {
+  searchParams?: { q?: string | string[] };
+} = {}): Promise<JSX.Element> {
+  const q = parseSearchQuery(searchParams.q);
+
   const staff = await prisma.user.findMany({
-    where: { role: "staff" },
+    where: { role: "staff", ...(q ? accountSearchFilter(q) : {}) },
     include: {
       bookingsAsManager: {
         select: { id: true, bookingCode: true, destination: true, customer: { select: { name: true } } },

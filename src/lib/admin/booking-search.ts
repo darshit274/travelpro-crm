@@ -35,11 +35,11 @@ export function bookingSearchFilter(q: string) {
 }
 
 /**
- * Prisma `OR` filter matching a customer account's name or email against
- * `q` (case-insensitive), for the Customers page's topbar search now that
- * it queries `prisma.user` directly instead of `prisma.booking`.
+ * Prisma `OR` filter matching a `User` account's name or email against
+ * `q` (case-insensitive) — used by the Customers and Staff pages, which
+ * both query `prisma.user` directly instead of `prisma.booking`.
  */
-export function customerSearchFilter(q: string) {
+export function accountSearchFilter(q: string) {
   return {
     OR: [
       { name: { contains: q, mode: "insensitive" as const } },

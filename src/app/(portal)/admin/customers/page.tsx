@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { CustomersPageClient } from "@/components/admin/customers-page-client";
-import { customerSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
+import { accountSearchFilter, parseSearchQuery } from "@/lib/admin/booking-search";
 
 /**
  * Admin "Customers & Bookings" page (async Server Component). Queries
@@ -19,7 +19,7 @@ export default async function Page({
 
   const [customers, staff] = await Promise.all([
     prisma.user.findMany({
-      where: { role: "customer", ...(q ? customerSearchFilter(q) : {}) },
+      where: { role: "customer", ...(q ? accountSearchFilter(q) : {}) },
       include: { _count: { select: { bookingsAsCustomer: true } } },
       orderBy: { name: "asc" },
     }),
