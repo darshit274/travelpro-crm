@@ -12,6 +12,11 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { document: { findMany: documentFindManyMock } },
 }));
 
+const getSignedDocumentUrlMock = vi.fn();
+vi.mock("@/lib/documents/signed-url", () => ({
+  getSignedDocumentUrl: (...args: unknown[]) => getSignedDocumentUrlMock(...args),
+}));
+
 const { default: Page } = await import("@/app/(portal)/staff/vouchers/page");
 
 afterEach(() => {
@@ -27,24 +32,25 @@ test("shows the empty state when there are no documents", async () => {
   expect(screen.getByText("No tickets or vouchers yet")).toBeInTheDocument();
 });
 
-test("renders one link per document with its customer and destination", async () => {
+test("vouchers links to a signed URL, not the raw storage path", async () => {
   getSessionUserIdMock.mockResolvedValue("staff-1");
   documentFindManyMock.mockResolvedValue([
     {
       id: "d1",
       type: "hotel",
       title: "Baur au Lac Hotel Voucher",
-      fileUrl: "https://example.com/dummy.pdf",
+      fileUrl: "bookings/b1/x.pdf",
       booking: {
         destination: "Zurich, Switzerland",
         customer: { name: "Sarah Jenkins" },
       },
     },
   ]);
+  getSignedDocumentUrlMock.mockResolvedValue("https://signed.example/x");
 
   render(await Page());
 
-  const link = screen.getByRole("link", { name: /Baur au Lac Hotel Voucher/ });
-  expect(link).toHaveAttribute("href", "https://example.com/dummy.pdf");
+  const link = await screen.findByRole("link", { name: /Baur au Lac Hotel Voucher/ });
+  expect(link).toHaveAttribute("href", "https://signed.example/x");
   expect(screen.getByText(/Sarah Jenkins/)).toBeInTheDocument();
 });

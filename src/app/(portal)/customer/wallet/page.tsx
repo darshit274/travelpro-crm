@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth/session";
+import { getSignedDocumentUrl } from "@/lib/documents/signed-url";
 import { Icon, type IconName } from "@/components/shared/icon";
 import { PortalEmptyState } from "@/components/shared/empty-state";
 
@@ -41,15 +42,19 @@ export default async function Page(): Promise<JSX.Element> {
     );
   }
 
+  const signedUrls = await Promise.all(
+    documents.map((document) => getSignedDocumentUrl(document.fileUrl))
+  );
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {documents.map((document) => (
+      {documents.map((document, index) => (
         <a
           key={document.id}
-          href={document.fileUrl}
+          href={signedUrls[index] ?? "#"}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-300"
+          className={`flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-300 ${signedUrls[index] ? "" : "opacity-50 pointer-events-none"}`}
         >
           <div
             className={`rounded-2xl p-3 ${DOCUMENT_TYPE_COLOR[document.type] ?? "bg-slate-50 text-slate-600"}`}

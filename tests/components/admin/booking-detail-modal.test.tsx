@@ -17,6 +17,11 @@ vi.mock("@/app/(portal)/admin/payments-actions", () => ({
   recordPayment: (...args: unknown[]) => recordPaymentMock(...args),
 }));
 
+const uploadDocumentMock = vi.fn();
+vi.mock("@/app/(portal)/admin/documents-actions", () => ({
+  uploadDocument: (...args: unknown[]) => uploadDocumentMock(...args),
+}));
+
 const baseDetail = {
   id: "b1",
   bookingCode: "TP-12345",
@@ -54,6 +59,7 @@ beforeEach(() => {
   getBookingDetailMock.mockReset();
   reassignBookingManagerMock.mockReset();
   recordPaymentMock.mockReset();
+  uploadDocumentMock.mockReset();
 });
 
 test("renders an icon-only close button instead of the word 'Close'", async () => {
@@ -137,4 +143,22 @@ test("submitting the Record Payment form calls recordPayment and refetches", asy
 
   expect(recordPaymentMock).toHaveBeenCalledWith("b1", 500);
   expect(getBookingDetailMock).toHaveBeenCalledTimes(2);
+});
+
+test("uploading a document calls uploadDocument with the selected file", async () => {
+  getBookingDetailMock.mockResolvedValue(baseDetail);
+  uploadDocumentMock.mockResolvedValue({ success: true });
+  render(<BookingDetailModal bookingId="b1" onClose={() => {}} managers={[]} />);
+
+  await screen.findByText("Sarah Jenkins");
+  await userEvent.selectOptions(screen.getByLabelText(/document type/i), "flight");
+  await userEvent.type(screen.getByLabelText(/title/i), "E-Ticket");
+  const file = new File(["x"], "ticket.pdf", { type: "application/pdf" });
+  await userEvent.upload(screen.getByLabelText(/file/i), file);
+  await userEvent.click(screen.getByRole("button", { name: /upload document/i }));
+
+  expect(uploadDocumentMock).toHaveBeenCalled();
+  expect(uploadDocumentMock.mock.calls[0][0]).toBe("b1");
+  expect(uploadDocumentMock.mock.calls[0][1]).toBe("flight");
+  expect(uploadDocumentMock.mock.calls[0][2]).toBe("E-Ticket");
 });

@@ -7,6 +7,7 @@ import {
   type BookingDetail,
 } from "@/app/(portal)/admin/actions";
 import { recordPayment } from "@/app/(portal)/admin/payments-actions";
+import { uploadDocument } from "@/app/(portal)/admin/documents-actions";
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
 import { tripStatusBadgeClassName } from "@/lib/trip-status";
@@ -38,6 +39,7 @@ export function BookingDetailModal(props: {
   const [isReassigning, setIsReassigning] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [isRecordingPayment, setIsRecordingPayment] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +118,36 @@ export function BookingDetailModal(props: {
       setError("Something went wrong recording this payment. Please try again.");
     } finally {
       setIsRecordingPayment(false);
+    }
+  }
+
+  async function handleUploadDocument(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!bookingId) return;
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const type = formData.get("type") as "flight" | "hotel" | "excursion";
+    const title = formData.get("title") as string;
+
+    setIsUploading(true);
+    try {
+      const result = await uploadDocument(bookingId, type, title, formData);
+
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+
+      form.reset();
+      const refreshed = await getBookingDetail(bookingId);
+      if (!("error" in refreshed)) {
+        setDetail(refreshed);
+      }
+    } catch {
+      setError("Something went wrong uploading this document. Please try again.");
+    } finally {
+      setIsUploading(false);
     }
   }
 
@@ -289,6 +321,67 @@ export function BookingDetailModal(props: {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Upload Document
+                </h4>
+                <form onSubmit={handleUploadDocument} className="space-y-2.5">
+                  <div>
+                    <label
+                      htmlFor="upload-document-type"
+                      className="block text-[10px] font-bold uppercase text-slate-500 mb-1"
+                    >
+                      Document Type
+                    </label>
+                    <select
+                      id="upload-document-type"
+                      name="type"
+                      defaultValue="flight"
+                      className="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none"
+                    >
+                      <option value="flight">Flight</option>
+                      <option value="hotel">Hotel</option>
+                      <option value="excursion">Excursion</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="upload-document-title"
+                      className="block text-[10px] font-bold uppercase text-slate-500 mb-1"
+                    >
+                      Title
+                    </label>
+                    <input
+                      id="upload-document-title"
+                      name="title"
+                      type="text"
+                      className="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="upload-document-file"
+                      className="block text-[10px] font-bold uppercase text-slate-500 mb-1"
+                    >
+                      File
+                    </label>
+                    <input
+                      id="upload-document-file"
+                      name="file"
+                      type="file"
+                      className="w-full text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isUploading}
+                    className="w-full px-3 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl disabled:opacity-50"
+                  >
+                    Upload Document
+                  </button>
+                </form>
               </div>
             </div>
 
