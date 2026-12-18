@@ -59,7 +59,7 @@ test("renders a passed userAvatarUrl as the footer's <img> src", () => {
   expect(avatarImg.src).toBe("https://i.pravatar.cc/100?u=alex%40travelpro.demo");
 });
 
-test.each(["/admin/overview", "/admin/trips", "/admin/customers"])(
+test.each(["/admin/overview", "/admin/trips", "/admin/customers", "/admin/staff"])(
   "renders the search box on %s",
   (pathname) => {
     mockPathname = pathname;
@@ -73,7 +73,6 @@ test.each(["/admin/overview", "/admin/trips", "/admin/customers"])(
 );
 
 test.each([
-  "/admin/staff",
   "/admin/reports",
   "/staff/my-trips",
   "/customer/my-trip",
