@@ -67,6 +67,18 @@ export const prisma = base.$extends({
         }
         return query(args);
       },
+      async aggregate({ model, args, query }) {
+        if (SOFT_DELETE_MODELS.has(model)) {
+          args.where = { ...args.where, deletedAt: null };
+        }
+        return query(args);
+      },
+      async groupBy({ model, args, query }) {
+        if (SOFT_DELETE_MODELS.has(model)) {
+          args.where = { ...args.where, deletedAt: null };
+        }
+        return query(args);
+      },
     },
   },
 });

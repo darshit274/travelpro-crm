@@ -44,6 +44,24 @@ test("team-overview lists every staff member's assigned trips and pending checkp
   expect(screen.getByText(/Bali/)).toBeInTheDocument();
 });
 
+test("excludes a soft-deleted booking from a staff member's bookingsAsManager relation", async () => {
+  getSessionUserIdMock.mockResolvedValue("senior-1");
+  userFindUniqueMock.mockResolvedValue({ staffRank: "senior" });
+  userFindManyMock.mockResolvedValue([]);
+
+  await Page();
+
+  expect(userFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: expect.objectContaining({
+        bookingsAsManager: expect.objectContaining({
+          where: { deletedAt: null },
+        }),
+      }),
+    })
+  );
+});
+
 test("shows a senior-staff-only message to a junior caller", async () => {
   getSessionUserIdMock.mockResolvedValue("junior-1");
   userFindUniqueMock.mockResolvedValue({ staffRank: "junior" });

@@ -5,6 +5,7 @@ import { RevenueChart } from "@/components/admin/revenue-chart";
 import { TopDestinations } from "@/components/admin/top-destinations";
 import { ManagerPerformanceTable } from "@/components/admin/manager-performance-table";
 import { PAID_PAYMENT_STATUSES } from "@/lib/admin/booking-status";
+import { buildCreatedAtFilter } from "@/lib/admin/date-range";
 
 const MONTH_LABELS = [
   "Jan",
@@ -56,11 +57,9 @@ export default async function Page({
   searchParams?: { from?: string; to?: string };
 } = {}): Promise<JSX.Element> {
   const { from, to } = searchParams;
-  const createdAt =
-    from && to ? { createdAt: { gte: new Date(from), lte: new Date(to) } } : {};
 
   const bookings: RevenueBookingRow[] = await prisma.booking.findMany({
-    where: createdAt,
+    where: buildCreatedAtFilter(from, to),
     select: {
       totalPrice: true,
       paymentStatus: true,

@@ -74,7 +74,7 @@ test("comma-escapes a field value that contains a comma", async () => {
   expect(text).toContain('"Paris, France"');
 });
 
-test("filters by ?from/?to the same way the Reports page does", async () => {
+test("filters by ?from/?to the same way the Reports page does, including the whole `to` day", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   bookingFindManyMock.mockResolvedValue([]);
 
@@ -85,8 +85,22 @@ test("filters by ?from/?to the same way the Reports page does", async () => {
   expect(bookingFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({
       where: expect.objectContaining({
-        createdAt: { gte: new Date("2026-01-01"), lte: new Date("2026-06-30") },
+        createdAt: { gte: new Date("2026-01-01"), lt: new Date("2026-07-01") },
       }),
     })
+  );
+});
+
+test("does not crash on an invalid ?from/?to — falls back to an unfiltered export", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  bookingFindManyMock.mockResolvedValue([]);
+
+  const res = await GET(
+    new Request("http://localhost/api/admin/reports/export?from=not-a-date&to=2026-06-30")
+  );
+
+  expect(res.status).toBe(200);
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({ where: {} })
   );
 });

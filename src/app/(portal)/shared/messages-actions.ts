@@ -66,12 +66,16 @@ export async function sendMessage(
   return { success: true };
 }
 
-export async function markThreadRead(bookingId: string): Promise<void> {
-  const callerId = await getSessionUserId();
-  if (!callerId) return;
+export async function markThreadRead(
+  bookingId: string
+): Promise<{ error: string } | void> {
+  const participant = await getThreadParticipant(bookingId);
+  if (!participant) {
+    return { error: "Forbidden" };
+  }
 
   await prisma.message.updateMany({
-    where: { bookingId, receiverId: callerId, isRead: false },
+    where: { bookingId, receiverId: participant.callerId, isRead: false },
     data: { isRead: true },
   });
 }

@@ -29,6 +29,7 @@ export default async function Page(): Promise<JSX.Element> {
     where: { role: "staff" },
     include: {
       bookingsAsManager: {
+        where: { deletedAt: null },
         include: {
           checkpoints: { where: { isCompleted: false } },
         },

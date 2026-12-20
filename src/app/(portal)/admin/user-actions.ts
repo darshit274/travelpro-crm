@@ -286,7 +286,7 @@ export async function getCustomerProfile(
 
   const customer = await prisma.user.findUnique({
     where: { id: customerId },
-    include: { bookingsAsCustomer: { orderBy: { createdAt: "desc" } } },
+    include: { bookingsAsCustomer: { where: { deletedAt: null }, orderBy: { createdAt: "desc" } } },
   });
 
   if (!customer || customer.role === "staff" || customer.role === "admin") {

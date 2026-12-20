@@ -58,6 +58,24 @@ test("shows one row per customer when q is empty, whitespace-only, or absent", a
   );
 });
 
+test("excludes a soft-deleted booking from a customer's bookingsAsCustomer count", async () => {
+  userFindManyMock.mockImplementation((args: { where?: { role?: string } }) =>
+    Promise.resolve(args?.where?.role === "staff" ? [staffMember] : [sarah, marcus])
+  );
+
+  await Page({ searchParams: {} });
+
+  expect(userFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: expect.objectContaining({
+        _count: {
+          select: { bookingsAsCustomer: { where: { deletedAt: null } } },
+        },
+      }),
+    })
+  );
+});
+
 test("a q matching one customer's name returns only that customer", async () => {
   userFindManyMock.mockImplementation((args: { where?: { role?: string } }) =>
     Promise.resolve(args?.where?.role === "staff" ? [staffMember] : [sarah])

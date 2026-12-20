@@ -38,10 +38,48 @@ test("staff inbox lists a thread entry per managed customer and opens a MessageT
         name: "Sarah Jenkins",
         avatarUrl: null,
       },
+      messages: [],
+      _count: { messages: 0 },
     },
   ]);
 
   render(await Page());
 
   expect(screen.getByText("Sarah Jenkins")).toBeInTheDocument();
+});
+
+test("shows the latest message preview and an unread badge per spec \u00a73", async () => {
+  getSessionUserIdMock.mockResolvedValue("staff-1");
+  bookingFindManyMock.mockResolvedValue([
+    {
+      id: "b1",
+      destination: "Zurich, Switzerland",
+      packageName: "Alpine Explorer",
+      customer: { name: "Sarah Jenkins", avatarUrl: null },
+      messages: [
+        {
+          messageText: "See you at the airport!",
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        },
+      ],
+      _count: { messages: 3 },
+    },
+  ]);
+
+  render(await Page());
+
+  expect(screen.getByText("See you at the airport!")).toBeInTheDocument();
+  expect(screen.getByText("3")).toBeInTheDocument();
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: expect.objectContaining({
+        messages: { orderBy: { createdAt: "desc" }, take: 1 },
+        _count: {
+          select: {
+            messages: { where: { isRead: false, receiverId: "staff-1" } },
+          },
+        },
+      }),
+    })
+  );
 });

@@ -62,7 +62,7 @@ test("queries checkpoints scoped to the caller's staffId and not completed", asy
 
   expect(checkpointFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: { staffId: "staff-1", isCompleted: false },
+      where: { staffId: "staff-1", isCompleted: false, booking: { deletedAt: null } },
     })
   );
 });

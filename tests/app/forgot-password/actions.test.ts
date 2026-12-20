@@ -18,6 +18,6 @@ test("requestPasswordReset calls resetPasswordForEmail with the right redirect",
   await requestPasswordReset("a@example.com");
 
   expect(resetPasswordForEmailMock).toHaveBeenCalledWith("a@example.com", {
-    redirectTo: expect.stringContaining("/reset-password"),
+    redirectTo: expect.stringContaining("/auth/callback?next=%2Freset-password"),
   });
 });

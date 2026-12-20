@@ -23,6 +23,19 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+test("excludes documents attached to a soft-deleted booking", async () => {
+  getSessionUserIdMock.mockResolvedValue("staff-1");
+  documentFindManyMock.mockResolvedValue([]);
+
+  await Page();
+
+  expect(documentFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { booking: { managerId: "staff-1", deletedAt: null } },
+    })
+  );
+});
+
 test("shows the empty state when there are no documents", async () => {
   getSessionUserIdMock.mockResolvedValue("staff-1");
   documentFindManyMock.mockResolvedValue([]);

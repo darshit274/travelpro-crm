@@ -44,6 +44,22 @@ test("shows one row per staff member when q is absent", async () => {
   );
 });
 
+test("excludes a soft-deleted booking from a staff member's bookingsAsManager relation", async () => {
+  userFindManyMock.mockResolvedValue([elena]);
+
+  await Page({ searchParams: {} });
+
+  expect(userFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: expect.objectContaining({
+        bookingsAsManager: expect.objectContaining({
+          where: { deletedAt: null },
+        }),
+      }),
+    })
+  );
+});
+
 test("staff page filters by ?q= against name/email", async () => {
   userFindManyMock.mockResolvedValue([elena]);
 

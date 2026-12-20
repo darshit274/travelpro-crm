@@ -64,6 +64,7 @@ test("sendMessage from the manager sets the customer as receiver", async () => {
 
 test("markThreadRead marks only this caller's unread received messages as read", async () => {
   getSessionUserIdMock.mockResolvedValue("cust-1");
+  bookingFindUniqueMock.mockResolvedValue({ id: "b1", customerId: "cust-1", managerId: "staff-1" });
 
   await markThreadRead("b1");
 
@@ -71,6 +72,14 @@ test("markThreadRead marks only this caller's unread received messages as read",
     where: { bookingId: "b1", receiverId: "cust-1", isRead: false },
     data: { isRead: true },
   });
+});
+
+test("markThreadRead is Forbidden for a staff caller who doesn't manage this booking", async () => {
+  getSessionUserIdMock.mockResolvedValue("other-staff");
+  bookingFindUniqueMock.mockResolvedValue({ id: "b1", customerId: "cust-1", managerId: "staff-1" });
+
+  expect(await markThreadRead("b1")).toEqual({ error: "Forbidden" });
+  expect(messageUpdateManyMock).not.toHaveBeenCalled();
 });
 
 test("getThreadMessages is Forbidden for a staff caller who doesn't manage this booking", async () => {

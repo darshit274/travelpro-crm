@@ -20,7 +20,9 @@ export default async function Page({
   const [customers, staff] = await Promise.all([
     prisma.user.findMany({
       where: { role: "customer", ...(q ? accountSearchFilter(q) : {}) },
-      include: { _count: { select: { bookingsAsCustomer: true } } },
+      include: {
+        _count: { select: { bookingsAsCustomer: { where: { deletedAt: null } } } },
+      },
       orderBy: { name: "asc" },
     }),
     prisma.user.findMany({ where: { role: "staff" } }),

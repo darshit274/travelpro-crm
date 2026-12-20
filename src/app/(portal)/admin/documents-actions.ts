@@ -40,6 +40,22 @@ async function getAdminCaller(): Promise<{ id: string; email: string } | null> {
   return { id: user.id, email: user.email ?? "unknown" };
 }
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp"];
+
+function extensionOf(filename: string): string {
+  return filename.includes(".") ? filename.split(".").pop()!.toLowerCase() : "";
+}
+
+/**
+ * Keeps only characters safe in a storage path, so an uploaded filename
+ * like `my ticket (final)!.pdf` can never inject path segments or odd
+ * characters into the object key.
+ */
+function sanitizeFilename(filename: string): string {
+  return filename.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
 export async function uploadDocument(
   bookingId: string,
   type: "flight" | "hotel" | "excursion",
@@ -51,8 +67,21 @@ export async function uploadDocument(
     return { error: "Forbidden" };
   }
 
-  const file = formData.get("file") as File;
-  const path = `bookings/${bookingId}/${randomUUID()}-${file.name}`;
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose a file to upload." };
+  }
+
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    return { error: "File is too large (max 10MB)." };
+  }
+
+  const extension = extensionOf(file.name);
+  if (!ALLOWED_EXTENSIONS.includes(extension)) {
+    return { error: `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}.` };
+  }
+
+  const path = `bookings/${bookingId}/${randomUUID()}-${sanitizeFilename(file.name)}`;
 
   const admin = createAdminClient();
   const { data, error } = await admin.storage.from("documents").upload(path, file);
@@ -61,15 +90,22 @@ export async function uploadDocument(
     return { error: "Upload failed. Try again." };
   }
 
-  await prisma.document.create({
-    data: {
-      bookingId,
-      type,
-      title,
-      fileUrl: data.path,
-      uploadedBy: caller.id,
-    },
-  });
+  try {
+    await prisma.document.create({
+      data: {
+        bookingId,
+        type,
+        title,
+        fileUrl: data.path,
+        uploadedBy: caller.id,
+      },
+    });
+  } catch {
+    // The storage object would otherwise be orphaned with no Document row
+    // pointing at it.
+    await admin.storage.from("documents").remove([data.path]);
+    return { error: "Upload failed. Try again." };
+  }
 
   await recordAudit({
     actorId: caller.id,

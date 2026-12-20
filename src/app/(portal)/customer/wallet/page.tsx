@@ -26,7 +26,7 @@ export default async function Page(): Promise<JSX.Element> {
 
   const documents = userId
     ? await prisma.document.findMany({
-        where: { booking: { customerId: userId } },
+        where: { booking: { customerId: userId, deletedAt: null } },
         include: { booking: true },
         orderBy: { createdAt: "desc" },
       })

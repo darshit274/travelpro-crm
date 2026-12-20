@@ -50,12 +50,15 @@ export default async function Page({
       }),
       prisma.user.findMany({
         where: { role: "staff" },
-        include: { _count: { select: { bookingsAsManager: true } } },
+        include: {
+          _count: { select: { bookingsAsManager: { where: { deletedAt: null } } } },
+        },
       }),
       prisma.checkpoint.count({
         where: {
           isCompleted: false,
           scheduledTime: { lte: new Date(Date.now() + URGENT_CHECKPOINT_WINDOW_MS) },
+          booking: { deletedAt: null },
         },
       }),
     ]);

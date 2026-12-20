@@ -57,7 +57,7 @@ test("YTD revenue and average booking value only count Paid in Full and Partiall
   expect(screen.getByText("Export CSV")).toBeInTheDocument();
 });
 
-test("filters the revenue figures to bookings created within ?from/?to", async () => {
+test("filters the revenue figures to bookings created within ?from/?to, including the whole `to` day", async () => {
   bookingFindManyMock.mockResolvedValue([]);
 
   await Page({ searchParams: { from: "2026-01-01", to: "2026-06-30" } });
@@ -65,9 +65,21 @@ test("filters the revenue figures to bookings created within ?from/?to", async (
   expect(bookingFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({
       where: expect.objectContaining({
-        createdAt: { gte: new Date("2026-01-01"), lte: new Date("2026-06-30") },
+        createdAt: { gte: new Date("2026-01-01"), lt: new Date("2026-07-01") },
       }),
     })
+  );
+});
+
+test("does not crash on an invalid ?from/?to and falls back to no date filter", async () => {
+  bookingFindManyMock.mockResolvedValue([]);
+
+  await expect(
+    Page({ searchParams: { from: "not-a-date", to: "2026-06-30" } })
+  ).resolves.toBeDefined();
+
+  expect(bookingFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({ where: {} })
   );
 });
 

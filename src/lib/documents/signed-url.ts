@@ -23,8 +23,17 @@ function createAdminClient() {
  * Signs a storage path in the private "documents" bucket for one hour.
  * Returns `null` on failure rather than throwing, so a signing error
  * degrades to a disabled-looking link instead of breaking the whole page.
+ *
+ * A `path` that's already a full `http(s)://` URL is passed straight
+ * through: pre-Task-13 seed rows store a full URL in `fileUrl` (there was
+ * no real storage object to point at yet), and signing that as if it were
+ * a bucket object key would always fail.
  */
 export async function getSignedDocumentUrl(path: string): Promise<string | null> {
+  if (/^https?:\/\//.test(path)) {
+    return path;
+  }
+
   const admin = createAdminClient();
   const { data, error } = await admin.storage.from("documents").createSignedUrl(path, 3600);
   if (error || !data) {

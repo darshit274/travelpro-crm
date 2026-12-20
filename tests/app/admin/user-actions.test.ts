@@ -326,3 +326,24 @@ test("getCustomerProfile returns the customer's account fields and mapped bookin
     bookings: [{ id: "b1", bookingCode: "TP-1", destination: "Bali", dates: "Jan 10 - Jan 17", tripStatus: "Upcoming" }],
   });
 });
+
+test("getCustomerProfile excludes a soft-deleted booking from bookingsAsCustomer", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  userFindUniqueMock.mockResolvedValue({
+    id: "c1", name: "Sarah", email: "sarah@example.com", phone: null,
+    avatarUrl: null, accountStatus: "active",
+    bookingsAsCustomer: [],
+  });
+
+  await getCustomerProfile("c1");
+
+  expect(userFindUniqueMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: expect.objectContaining({
+        bookingsAsCustomer: expect.objectContaining({
+          where: { deletedAt: null },
+        }),
+      }),
+    })
+  );
+});

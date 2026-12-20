@@ -14,7 +14,7 @@ export default async function Page(): Promise<JSX.Element> {
 
   const checkpoints = userId
     ? await prisma.checkpoint.findMany({
-        where: { staffId: userId, isCompleted: false },
+        where: { staffId: userId, isCompleted: false, booking: { deletedAt: null } },
         include: { booking: { include: { customer: true } } },
         orderBy: { scheduledTime: "asc" },
       })

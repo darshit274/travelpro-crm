@@ -36,6 +36,10 @@ export async function recordPayment(
     return { error: "Forbidden" };
   }
 
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: "Enter a payment amount greater than $0." };
+  }
+
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
   if (!booking) {
     return { error: "Booking not found." };

@@ -21,6 +21,15 @@ const PORTAL_ROLES = Object.keys(PORTAL_PREFIXES) as UserRole[];
  *  - unauthenticated + a portal route -> `/login`
  *  - authenticated + the wrong portal's route -> their own `ROLE_HOME_PATH`
  *  - authenticated + `/login` or `/register` -> their own `ROLE_HOME_PATH`
+ *
+ * `/reset-password` is deliberately NOT gated here, by role or otherwise:
+ * the session on that page is a Supabase password-recovery session (from
+ * `/auth/callback`'s `exchangeCodeForSession`/`verifyOtp`), not a normal
+ * login, and it still resolves to the account's real role via
+ * `getSessionRole` — redirecting it away like `/login` would bounce the
+ * user to their portal home before they can set the new password. The
+ * page itself requires a session (mirroring `/set-password`), so it's
+ * intentionally excluded from `config.matcher` below.
  */
 export default async function middleware(
   request: NextRequest
@@ -54,8 +63,7 @@ export default async function middleware(
   if (
     pathname === "/login" ||
     pathname === "/register" ||
-    pathname === "/forgot-password" ||
-    pathname === "/reset-password"
+    pathname === "/forgot-password"
   ) {
     if (role) {
       return NextResponse.redirect(new URL(ROLE_HOME_PATH[role], request.url));
@@ -87,6 +95,5 @@ export const config = {
     "/login",
     "/register",
     "/forgot-password",
-    "/reset-password",
   ],
 };

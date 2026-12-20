@@ -101,6 +101,40 @@ test("renders $0 and empty states with zero bookings", async () => {
   expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
 });
 
+test("excludes a soft-deleted booking from a manager's workload count", async () => {
+  bookingFindManyMock.mockResolvedValue([]);
+  bookingCountMock.mockResolvedValue(0);
+  bookingAggregateMock.mockResolvedValue({ _sum: { totalPrice: null } });
+  userFindManyMock.mockResolvedValue([]);
+  checkpointCountMock.mockResolvedValue(0);
+
+  await Page({ searchParams: {} });
+
+  expect(userFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: {
+        _count: { select: { bookingsAsManager: { where: { deletedAt: null } } } },
+      },
+    })
+  );
+});
+
+test("excludes checkpoints on a soft-deleted booking from the urgent-checkpoints count", async () => {
+  bookingFindManyMock.mockResolvedValue([]);
+  bookingCountMock.mockResolvedValue(0);
+  bookingAggregateMock.mockResolvedValue({ _sum: { totalPrice: null } });
+  userFindManyMock.mockResolvedValue([]);
+  checkpointCountMock.mockResolvedValue(0);
+
+  await Page({ searchParams: {} });
+
+  expect(checkpointCountMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({ booking: { deletedAt: null } }),
+    })
+  );
+});
+
 test("passes no where filter to findMany when q is empty or whitespace-only", async () => {
   bookingFindManyMock.mockResolvedValue([]);
   bookingCountMock.mockResolvedValue(0);

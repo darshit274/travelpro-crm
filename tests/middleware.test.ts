@@ -93,7 +93,7 @@ test("unauthenticated request to /register is allowed through", async () => {
   expect(response.headers.get("location")).toBeNull();
 });
 
-test("middleware treats /forgot-password and /reset-password like /login (public, redirects away if signed in)", async () => {
+test("middleware treats /forgot-password like /login (public, redirects away if signed in)", async () => {
   getSessionRoleMock.mockResolvedValue("customer");
 
   const response = await middleware(makeRequest("/forgot-password"));
@@ -101,6 +101,14 @@ test("middleware treats /forgot-password and /reset-password like /login (public
   expect(response.headers.get("location")).toBe(
     "http://localhost:3000/customer/my-trip"
   );
+});
+
+test("authenticated session hitting /reset-password is allowed through (it's a recovery session, not a normal login)", async () => {
+  getSessionRoleMock.mockResolvedValue("customer");
+
+  const response = await middleware(makeRequest("/reset-password"));
+
+  expect(response.headers.get("location")).toBeNull();
 });
 
 test("unauthenticated request to /forgot-password is allowed through", async () => {

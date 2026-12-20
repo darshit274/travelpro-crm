@@ -16,9 +16,10 @@ vi.mock("@/lib/auth/roles", () => ({
 }));
 
 const storageUploadMock = vi.fn();
+const storageRemoveMock = vi.fn();
 vi.mock("@supabase/supabase-js", () => ({
   createClient: vi.fn(() => ({
-    storage: { from: () => ({ upload: storageUploadMock }) },
+    storage: { from: () => ({ upload: storageUploadMock, remove: storageRemoveMock }) },
   })),
 }));
 
@@ -76,6 +77,64 @@ test("uploadDocument returns an error when the Storage upload fails", async () =
 
   expect(result).toEqual({ error: "Upload failed. Try again." });
   expect(documentCreateMock).not.toHaveBeenCalled();
+});
+
+test("uploadDocument rejects a missing/empty file before touching Storage", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  const fd = new FormData();
+
+  const result = await uploadDocument("b1", "flight", "E-Ticket", fd);
+
+  expect(result).toEqual({ error: "Choose a file to upload." });
+  expect(storageUploadMock).not.toHaveBeenCalled();
+});
+
+test("uploadDocument rejects a file over the size allowlist", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  const big = new File([new Uint8Array(11 * 1024 * 1024)], "huge.pdf", { type: "application/pdf" });
+  const fd = new FormData();
+  fd.set("file", big);
+
+  const result = await uploadDocument("b1", "flight", "E-Ticket", fd);
+
+  expect(result).toEqual({ error: "File is too large (max 10MB)." });
+  expect(storageUploadMock).not.toHaveBeenCalled();
+});
+
+test("uploadDocument rejects a file extension outside the allowlist", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  const fd = new FormData();
+  fd.set("file", new File(["x"], "script.exe", { type: "application/octet-stream" }));
+
+  const result = await uploadDocument("b1", "flight", "E-Ticket", fd);
+
+  expect(result).toEqual({ error: "Unsupported file type. Allowed: pdf, jpg, jpeg, png, webp." });
+  expect(storageUploadMock).not.toHaveBeenCalled();
+});
+
+test("uploadDocument sanitizes an unsafe filename before building the storage path", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  storageUploadMock.mockResolvedValue({ data: { path: "bookings/b1/uuid-ticket.pdf" }, error: null });
+  const fd = new FormData();
+  fd.set("file", new File(["x"], "my ticket (final)!.pdf", { type: "application/pdf" }));
+
+  await uploadDocument("b1", "flight", "E-Ticket", fd);
+
+  const [path] = storageUploadMock.mock.calls[0];
+  expect(path).toMatch(/^bookings\/b1\/[a-z0-9-]+\.pdf$/);
+});
+
+test("uploadDocument deletes the uploaded storage object when the Document row create fails", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+  storageUploadMock.mockResolvedValue({ data: { path: "bookings/b1/uuid-ticket.pdf" }, error: null });
+  documentCreateMock.mockRejectedValueOnce(new Error("db down"));
+  const fd = new FormData();
+  fd.set("file", new File(["x"], "ticket.pdf", { type: "application/pdf" }));
+
+  const result = await uploadDocument("b1", "flight", "E-Ticket", fd);
+
+  expect(result).toEqual({ error: "Upload failed. Try again." });
+  expect(storageRemoveMock).toHaveBeenCalledWith(["bookings/b1/uuid-ticket.pdf"]);
 });
 
 test("uploadDocument records an audit log entry on success", async () => {

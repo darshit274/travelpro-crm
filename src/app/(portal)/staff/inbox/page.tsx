@@ -15,7 +15,13 @@ export default async function Page(): Promise<JSX.Element> {
   const bookings = userId
     ? await prisma.booking.findMany({
         where: { managerId: userId },
-        include: { customer: true },
+        include: {
+          customer: true,
+          messages: { orderBy: { createdAt: "desc" }, take: 1 },
+          _count: {
+            select: { messages: { where: { isRead: false, receiverId: userId } } },
+          },
+        },
         orderBy: { customer: { name: "asc" } },
       })
     : [];
@@ -37,6 +43,8 @@ export default async function Page(): Promise<JSX.Element> {
         customerName: booking.customer.name,
         customerAvatarUrl: booking.customer.avatarUrl,
         destination: booking.destination,
+        lastMessageText: booking.messages[0]?.messageText ?? null,
+        unreadCount: booking._count.messages,
       }))}
       currentUserId={userId!}
     />

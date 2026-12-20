@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/auth/roles";
 import { prisma } from "@/lib/prisma";
+import { buildCreatedAtFilter } from "@/lib/admin/date-range";
 
 const CSV_HEADER = "Booking Code,Destination,Total Price,Payment Status,Created At";
 
@@ -30,10 +31,9 @@ export async function GET(request: Request): Promise<Response> {
   const { searchParams } = new URL(request.url);
   const from = searchParams.get("from");
   const to = searchParams.get("to");
-  const where = from && to ? { createdAt: { gte: new Date(from), lte: new Date(to) } } : {};
 
   const bookings = await prisma.booking.findMany({
-    where,
+    where: buildCreatedAtFilter(from, to),
     select: {
       bookingCode: true,
       destination: true,

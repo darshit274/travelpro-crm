@@ -14,7 +14,11 @@ export async function requestPasswordReset(
   const supabase = await createServerSupabaseClient();
 
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/reset-password`,
+    // Routed through /auth/callback, not straight to /reset-password:
+    // Supabase's recovery link uses the PKCE `code` flow, and
+    // /auth/callback is the only route that exchanges it for a session
+    // (via exchangeCodeForSession) before handing off to `next`.
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
   });
 
   return { success: true };

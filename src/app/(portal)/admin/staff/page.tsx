@@ -23,6 +23,7 @@ export default async function Page({
     where: { role: "staff", ...(q ? accountSearchFilter(q) : {}) },
     include: {
       bookingsAsManager: {
+        where: { deletedAt: null },
         select: { id: true, bookingCode: true, destination: true, customer: { select: { name: true } } },
       },
     },

@@ -32,6 +32,24 @@ test("exchanges the code for a session and redirects to /set-password", async ()
   expect(res.headers.get("location")).toContain("/set-password");
 });
 
+test("redirects to the whitelisted next param (/reset-password) after a successful code exchange", async () => {
+  exchangeCodeForSessionMock.mockResolvedValue({ data: {}, error: null });
+
+  const res = await GET(makeRequest("?code=abc&next=%2Freset-password"));
+
+  expect(res.status).toBe(302);
+  expect(res.headers.get("location")).toContain("/reset-password");
+});
+
+test("ignores a next param that isn't whitelisted and falls back to /set-password", async () => {
+  exchangeCodeForSessionMock.mockResolvedValue({ data: {}, error: null });
+
+  const res = await GET(makeRequest("?code=abc&next=https://evil.example.com"));
+
+  expect(res.status).toBe(302);
+  expect(res.headers.get("location")).toContain("/set-password");
+});
+
 test("redirects to /login with no code exchange attempted when there's no code param", async () => {
   const res = await GET(makeRequest(""));
 

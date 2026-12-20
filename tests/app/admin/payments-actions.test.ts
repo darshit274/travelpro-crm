@@ -72,6 +72,22 @@ test("recordPayment recomputes paymentStatus to Partially Paid when the running 
   });
 });
 
+test("recordPayment rejects a zero or negative amount before touching the booking", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+
+  expect(await recordPayment("b1", 0)).toEqual({ error: "Enter a payment amount greater than $0." });
+  expect(await recordPayment("b1", -50)).toEqual({ error: "Enter a payment amount greater than $0." });
+  expect(bookingFindUniqueMock).not.toHaveBeenCalled();
+  expect(paymentCreateMock).not.toHaveBeenCalled();
+});
+
+test("recordPayment rejects a non-finite amount", async () => {
+  getSessionRoleMock.mockResolvedValue("admin");
+
+  expect(await recordPayment("b1", NaN)).toEqual({ error: "Enter a payment amount greater than $0." });
+  expect(paymentCreateMock).not.toHaveBeenCalled();
+});
+
 test("recordPayment errors when the booking doesn't exist", async () => {
   getSessionRoleMock.mockResolvedValue("admin");
   bookingFindUniqueMock.mockResolvedValue(null);
