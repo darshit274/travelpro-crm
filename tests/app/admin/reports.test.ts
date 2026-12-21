@@ -45,7 +45,7 @@ test("YTD revenue and average booking value only count Paid in Full and Partiall
     },
   ]);
 
-  const page = await Page();
+  const page = await Page({ searchParams: {} });
   render(page);
 
   expect(screen.getByText("$3,000")).toBeInTheDocument(); // YTD Revenue (1000 + 2000, excluding the Pending booking)
@@ -86,7 +86,7 @@ test("does not crash on an invalid ?from/?to and falls back to no date filter", 
 test("renders $0 with zero bookings, not NaN", async () => {
   bookingFindManyMock.mockResolvedValue([]);
 
-  const page = await Page();
+  const page = await Page({ searchParams: {} });
   render(page);
 
   expect(screen.getAllByText("$0").length).toBeGreaterThan(0);

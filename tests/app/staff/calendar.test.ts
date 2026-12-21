@@ -35,7 +35,7 @@ test("defaults to the real current month and plots only this staff member's own 
   ]);
   checkpointFindManyMock.mockResolvedValue([]);
 
-  render(await Page());
+  render(await Page({ searchParams: {} }));
 
   expect(bookingFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({ where: { managerId: "staff-1" } })
@@ -65,7 +65,7 @@ test("excludes checkpoints belonging to a soft-deleted booking", async () => {
   bookingFindManyMock.mockResolvedValue([]);
   checkpointFindManyMock.mockResolvedValue([]);
 
-  await Page();
+  await Page({ searchParams: {} });
 
   expect(checkpointFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -79,7 +79,7 @@ test("renders Prev/Next navigation links around the displayed month", async () =
   bookingFindManyMock.mockResolvedValue([]);
   checkpointFindManyMock.mockResolvedValue([]);
 
-  render(await Page());
+  render(await Page({ searchParams: {} }));
 
   expect(screen.getByRole("link", { name: /prev/i })).toHaveAttribute(
     "href",

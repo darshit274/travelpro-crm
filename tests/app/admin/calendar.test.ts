@@ -31,7 +31,7 @@ test("defaults to the real current month and plots every booking's start date an
     { id: "c1", taskDescription: "Pickup", scheduledTime: new Date("2026-01-16") },
   ]);
 
-  render(await Page());
+  render(await Page({ searchParams: {} }));
 
   expect(screen.getByText(/Bali/)).toBeInTheDocument();
   expect(screen.getByText(/Pickup/)).toBeInTheDocument();
@@ -55,7 +55,7 @@ test("excludes checkpoints belonging to a soft-deleted booking", async () => {
   bookingFindManyMock.mockResolvedValue([]);
   checkpointFindManyMock.mockResolvedValue([]);
 
-  await Page();
+  await Page({ searchParams: {} });
 
   expect(checkpointFindManyMock).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -68,7 +68,7 @@ test("renders Prev/Next navigation links around the displayed month", async () =
   bookingFindManyMock.mockResolvedValue([]);
   checkpointFindManyMock.mockResolvedValue([]);
 
-  render(await Page());
+  render(await Page({ searchParams: {} }));
 
   expect(screen.getByRole("link", { name: /prev/i })).toHaveAttribute(
     "href",
