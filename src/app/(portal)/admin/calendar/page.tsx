@@ -12,7 +12,7 @@ export default async function Page({
   searchParams = {},
 }: {
   searchParams?: { month?: string };
-} = {}): Promise<JSX.Element> {
+}): Promise<JSX.Element> {
   const month = parseMonthParam(searchParams.month, new Date());
 
   const [bookings, checkpoints] = await Promise.all([

@@ -68,7 +68,7 @@ export function TrashPageClient(props: {
 
       {isEmpty ? (
         <div className="p-10 text-center text-xs text-slate-400">
-          There's nothing in the trash.
+          There&apos;s nothing in the trash.
         </div>
       ) : (
         <>

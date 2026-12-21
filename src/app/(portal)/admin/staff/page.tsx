@@ -16,7 +16,7 @@ export default async function Page({
   searchParams = {},
 }: {
   searchParams?: { q?: string | string[] };
-} = {}): Promise<JSX.Element> {
+}): Promise<JSX.Element> {
   const q = parseSearchQuery(searchParams.q);
 
   const staff = await prisma.user.findMany({

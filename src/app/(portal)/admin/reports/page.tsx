@@ -55,7 +55,7 @@ export default async function Page({
   searchParams = {},
 }: {
   searchParams?: { from?: string; to?: string };
-} = {}): Promise<JSX.Element> {
+}): Promise<JSX.Element> {
   const { from, to } = searchParams;
 
   const bookings: RevenueBookingRow[] = await prisma.booking.findMany({
