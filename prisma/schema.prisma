@@ -63,6 +63,8 @@ model User {
   messagesSent       Message[]    @relation("SentMessages")
   messagesReceived   Message[]    @relation("ReceivedMessages")
 
+  @@index([role])
+  @@index([deletedAt])
   @@map("users")
 }
 
@@ -91,6 +93,9 @@ model Booking {
   messages       Message[]
   payments       Payment[]
 
+  @@index([customerId])
+  @@index([managerId])
+  @@index([deletedAt])
   @@map("bookings")
 }
 
@@ -105,6 +110,7 @@ model ItineraryItem {
   notes     String?
   state     ItineraryState
 
+  @@index([bookingId])
   @@map("itinerary_items")
 }
 
@@ -119,6 +125,9 @@ model Checkpoint {
   isCompleted     Boolean  @default(false)
   reminderSentAt  DateTime? @map("reminder_sent_at")
 
+  @@index([bookingId])
+  @@index([staffId])
+  @@index([isCompleted])
   @@map("checkpoints")
 }
 
@@ -133,6 +142,8 @@ model Document {
   uploader   User         @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
   createdAt  DateTime     @default(now())
 
+  @@index([bookingId])
+  @@index([uploadedBy])
   @@map("documents")
 }
 
@@ -148,6 +159,10 @@ model Message {
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
 
+  @@index([bookingId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([isRead])
   @@map("messages")
 }
 
@@ -161,6 +176,7 @@ model Payment {
   status       String
   paidAt       DateTime?
 
+  @@index([bookingId])
   @@map("payments")
 }
 
