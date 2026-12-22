@@ -1,7 +1,7 @@
 "use server";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getSessionRole } from "@/lib/auth/roles";
+import { getSessionUser } from "@/lib/auth/roles";
 import { banUserAccount, unbanUserAccount, updateUserEmail } from "@/lib/auth/admin";
 import { prisma, prismaWithDeleted } from "@/lib/prisma";
 import { LIVE_TRIP_STATUSES } from "@/lib/admin/live-trip-status";
@@ -55,17 +55,11 @@ export interface CustomerProfile {
  */
 async function getAdminCaller(): Promise<{ id: string; email: string } | null> {
   const supabase = await createServerSupabaseClient();
-  const role = await getSessionRole(supabase);
-  if (role !== "admin") {
+  const session = await getSessionUser(supabase);
+  if (session?.role !== "admin") {
     return null;
   }
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return null;
-  }
-  return { id: user.id, email: user.email ?? "unknown" };
+  return { id: session.user.id, email: session.user.email ?? "unknown" };
 }
 
 export async function getUserEditValues(

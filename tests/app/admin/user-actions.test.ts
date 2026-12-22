@@ -8,8 +8,13 @@ const createServerSupabaseClientMock = vi.fn(async () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: createServerSupabaseClientMock }));
 
-const getSessionRoleMock = vi.fn();
-vi.mock("@/lib/auth/roles", () => ({ getSessionRole: getSessionRoleMock }));
+const getSessionUserMock = vi.fn();
+vi.mock("@/lib/auth/roles", () => ({ getSessionUser: getSessionUserMock }));
+
+const DEFAULT_CALLER = { id: "admin-1", email: "admin@travelpro.demo" };
+function mockCaller(role: "admin" | "staff" | "customer" | null, user = DEFAULT_CALLER) {
+  getSessionUserMock.mockResolvedValue(role ? { user, role } : null);
+}
 
 const deleteUserAccountMock = vi.fn();
 const updateUserEmailMock = vi.fn();
@@ -54,36 +59,36 @@ const customerRecord = { id: "c1", role: "customer", name: "Sarah", email: "sara
 afterEach(() => vi.clearAllMocks());
 
 test("getUserEditValues returns Forbidden for a non-admin caller", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
+  mockCaller("staff");
   expect(await getUserEditValues("s1")).toEqual({ error: "Forbidden" });
 });
 
 test("getUserEditValues returns a staff member's full editable field set", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   expect(await getUserEditValues("s1")).toEqual(staffRecord);
 });
 
 test("getUserEditValues includes staffRank for a staff account", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue({ ...staffRecord, staffRank: "senior" });
   expect(await getUserEditValues("s1")).toMatchObject({ staffRank: "senior" });
 });
 
 test("getUserEditValues returns staffRank null for a customer account", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue({ ...customerRecord, staffRank: "junior" });
   expect(await getUserEditValues("c1")).toMatchObject({ staffRank: null });
 });
 
 test("getUserEditValues returns an error for an id that isn't a staff or customer account", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue({ id: "a1", role: "admin", name: "Admin User", email: "admin@example.com", phone: null, region: null, status: null, capacity: null });
   expect(await getUserEditValues("a1")).toEqual({ error: expect.any(String) });
 });
 
 test("updateUser updates name/email/phone plus staff-only fields when role is staff", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   userUpdateMock.mockResolvedValue({});
   const result = await updateUser("s1", { name: "Elena R", email: "elena@example.com", phone: "555", region: "Americas", status: "Online", capacity: 6 });
@@ -104,7 +109,7 @@ test("updateUser updates name/email/phone plus staff-only fields when role is st
 });
 
 test("updateUser writes staffRank only when the account is staff", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   userUpdateMock.mockResolvedValue({});
   await updateUser("s1", { name: "Elena", email: "elena@example.com", phone: null, staffRank: "senior" });
@@ -114,7 +119,7 @@ test("updateUser writes staffRank only when the account is staff", async () => {
 });
 
 test("updateUser does not write staffRank for a customer account", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   userUpdateMock.mockResolvedValue({});
   await updateUser("c1", { name: "Sarah", email: "sarah@example.com", phone: null });
@@ -123,7 +128,7 @@ test("updateUser does not write staffRank for a customer account", async () => {
 });
 
 test("updateUser updates the Supabase Auth email when the email changes, Prisma first", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   userUpdateMock.mockResolvedValue({});
   updateUserEmailMock.mockResolvedValue(undefined);
@@ -134,7 +139,7 @@ test("updateUser updates the Supabase Auth email when the email changes, Prisma 
 });
 
 test("updateUser reverts the Prisma email change when updateUserEmail fails", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   userUpdateMock.mockResolvedValue({});
   updateUserEmailMock.mockRejectedValue(new Error("boom"));
@@ -144,7 +149,7 @@ test("updateUser reverts the Prisma email change when updateUserEmail fails", as
 });
 
 test("deleteUser blocks deleting a customer who has a live-status booking", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   txBookingFindFirstMock.mockResolvedValue({ id: "b1" });
   const result = await deleteUser("c1");
@@ -154,7 +159,7 @@ test("deleteUser blocks deleting a customer who has a live-status booking", asyn
 });
 
 test("deleteUser blocks deleting a staff member who manages a live-status booking", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   txBookingFindFirstMock.mockResolvedValue({ id: "b1" });
   const result = await deleteUser("s1");
@@ -163,7 +168,7 @@ test("deleteUser blocks deleting a staff member who manages a live-status bookin
 });
 
 test("deleteUser blocks deleting a staff member who has a checkpoint on a live-status booking they don't manage", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   // Simulates a booking managed by someone else ("m2") where this staff
   // member ("s1") still has a checkpoint on a live ("In Progress") trip.
@@ -201,7 +206,7 @@ test("deleteUser blocks deleting a staff member who has a checkpoint on a live-s
 });
 
 test("deleteUser unassigns a staff member's other bookings, then bans the Auth user, then sets deletedAt", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(staffRecord);
   txBookingFindFirstMock.mockResolvedValue(null);
   txBookingUpdateManyMock.mockResolvedValue({ count: 2 });
@@ -228,7 +233,7 @@ test("deleteUser unassigns a staff member's other bookings, then bans the Auth u
 });
 
 test("deleteUser soft-deletes a customer with no live booking: ban before setting deletedAt", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   txBookingFindFirstMock.mockResolvedValue(null);
   banUserAccountMock.mockResolvedValue(undefined);
@@ -243,7 +248,7 @@ test("deleteUser soft-deletes a customer with no live booking: ban before settin
 });
 
 test("deleteUser reports an error without setting deletedAt when banUserAccount fails", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue(customerRecord);
   txBookingFindFirstMock.mockResolvedValue(null);
   banUserAccountMock.mockRejectedValue(new Error("boom"));
@@ -253,13 +258,13 @@ test("deleteUser reports an error without setting deletedAt when banUserAccount 
 });
 
 test("restoreUser returns Forbidden for a non-admin caller", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
+  mockCaller("staff");
   expect(await restoreUser("u1")).toEqual({ error: "Forbidden" });
   expect(unbanUserAccountMock).not.toHaveBeenCalled();
 });
 
 test("restoreUser clears deletedAt and un-bans the account", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   unbanUserAccountMock.mockResolvedValue(undefined);
   prismaWithDeletedUserUpdateMock.mockResolvedValue({});
   const result = await restoreUser("u1");
@@ -280,13 +285,13 @@ test("restoreUser clears deletedAt and un-bans the account", async () => {
 });
 
 test("restoreBooking returns Forbidden for a non-admin caller", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
+  mockCaller("staff");
   expect(await restoreBooking("b1")).toEqual({ error: "Forbidden" });
   expect(prismaWithDeletedBookingUpdateMock).not.toHaveBeenCalled();
 });
 
 test("restoreBooking clears deletedAt", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   prismaWithDeletedBookingUpdateMock.mockResolvedValue({});
   const result = await restoreBooking("b1");
   expect(result).toEqual({ success: true });
@@ -305,12 +310,12 @@ test("restoreBooking clears deletedAt", async () => {
 });
 
 test("getCustomerProfile returns Forbidden for a non-admin caller", async () => {
-  getSessionRoleMock.mockResolvedValue("customer");
+  mockCaller("customer");
   expect(await getCustomerProfile("c1")).toEqual({ error: "Forbidden" });
 });
 
 test("getCustomerProfile returns the customer's account fields and mapped bookings", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue({
     id: "c1", name: "Sarah", email: "sarah@example.com", phone: null,
     avatarUrl: null, accountStatus: "active",
@@ -328,7 +333,7 @@ test("getCustomerProfile returns the customer's account fields and mapped bookin
 });
 
 test("getCustomerProfile excludes a soft-deleted booking from bookingsAsCustomer", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   userFindUniqueMock.mockResolvedValue({
     id: "c1", name: "Sarah", email: "sarah@example.com", phone: null,
     avatarUrl: null, accountStatus: "active",

@@ -10,10 +10,15 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
 }));
 
-const getSessionRoleMock = vi.fn();
+const getSessionUserMock = vi.fn();
 vi.mock("@/lib/auth/roles", () => ({
-  getSessionRole: getSessionRoleMock,
+  getSessionUser: getSessionUserMock,
 }));
+
+const DEFAULT_CALLER = { id: "admin-1", email: "admin@travelpro.demo" };
+function mockCaller(role: "admin" | "staff" | "customer" | null, user = DEFAULT_CALLER) {
+  getSessionUserMock.mockResolvedValue(role ? { user, role } : null);
+}
 
 const storageUploadMock = vi.fn();
 const storageRemoveMock = vi.fn();
@@ -39,7 +44,7 @@ afterEach(() => {
 });
 
 test("uploadDocument is Forbidden for a non-admin caller", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
+  mockCaller("staff");
   const fd = new FormData();
   fd.set("file", new File(["x"], "ticket.pdf", { type: "application/pdf" }));
 
@@ -48,7 +53,7 @@ test("uploadDocument is Forbidden for a non-admin caller", async () => {
 });
 
 test("uploadDocument uploads to Storage and creates a Document row with the storage path", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   storageUploadMock.mockResolvedValue({ data: { path: "bookings/b1/uuid-ticket.pdf" }, error: null });
   const fd = new FormData();
   fd.set("file", new File(["x"], "ticket.pdf", { type: "application/pdf" }));
@@ -68,7 +73,7 @@ test("uploadDocument uploads to Storage and creates a Document row with the stor
 });
 
 test("uploadDocument returns an error when the Storage upload fails", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   storageUploadMock.mockResolvedValue({ data: null, error: { message: "network error" } });
   const fd = new FormData();
   fd.set("file", new File(["x"], "ticket.pdf", { type: "application/pdf" }));
@@ -80,7 +85,7 @@ test("uploadDocument returns an error when the Storage upload fails", async () =
 });
 
 test("uploadDocument rejects a missing/empty file before touching Storage", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   const fd = new FormData();
 
   const result = await uploadDocument("b1", "flight", "E-Ticket", fd);
@@ -90,7 +95,7 @@ test("uploadDocument rejects a missing/empty file before touching Storage", asyn
 });
 
 test("uploadDocument rejects a file over the size allowlist", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   const big = new File([new Uint8Array(11 * 1024 * 1024)], "huge.pdf", { type: "application/pdf" });
   const fd = new FormData();
   fd.set("file", big);
@@ -102,7 +107,7 @@ test("uploadDocument rejects a file over the size allowlist", async () => {
 });
 
 test("uploadDocument rejects a file extension outside the allowlist", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   const fd = new FormData();
   fd.set("file", new File(["x"], "script.exe", { type: "application/octet-stream" }));
 
@@ -113,7 +118,7 @@ test("uploadDocument rejects a file extension outside the allowlist", async () =
 });
 
 test("uploadDocument sanitizes an unsafe filename before building the storage path", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   storageUploadMock.mockResolvedValue({ data: { path: "bookings/b1/uuid-ticket.pdf" }, error: null });
   const fd = new FormData();
   fd.set("file", new File(["x"], "my ticket (final)!.pdf", { type: "application/pdf" }));
@@ -125,7 +130,7 @@ test("uploadDocument sanitizes an unsafe filename before building the storage pa
 });
 
 test("uploadDocument deletes the uploaded storage object when the Document row create fails", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   storageUploadMock.mockResolvedValue({ data: { path: "bookings/b1/uuid-ticket.pdf" }, error: null });
   documentCreateMock.mockRejectedValueOnce(new Error("db down"));
   const fd = new FormData();
@@ -138,7 +143,7 @@ test("uploadDocument deletes the uploaded storage object when the Document row c
 });
 
 test("uploadDocument records an audit log entry on success", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   storageUploadMock.mockResolvedValue({ data: { path: "bookings/b1/uuid-ticket.pdf" }, error: null });
   const fd = new FormData();
   fd.set("file", new File(["x"], "ticket.pdf", { type: "application/pdf" }));

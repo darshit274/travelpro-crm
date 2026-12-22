@@ -8,12 +8,17 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
 }));
 
-const getSessionRoleMock = vi.fn();
-vi.mock("@/lib/auth/roles", async () => {
-  const actual =
-    await vi.importActual<typeof import("@/lib/auth/roles")>("@/lib/auth/roles");
-  return { ...actual, getSessionRole: getSessionRoleMock };
-});
+const getSessionUserMock = vi.fn();
+vi.mock("@/lib/auth/roles", () => ({
+  getSessionUser: getSessionUserMock,
+}));
+
+function mockCaller(
+  role: "admin" | "staff" | "customer" | null,
+  user: { id: string; email?: string } = { id: "staff-1" }
+) {
+  getSessionUserMock.mockResolvedValue(role ? { user, role } : null);
+}
 
 const checkpointFindUniqueMock = vi.fn();
 const checkpointUpdateMock = vi.fn();
@@ -32,7 +37,7 @@ afterEach(() => {
 });
 
 test("markCheckpointComplete returns Forbidden for a non-staff caller", async () => {
-  getSessionRoleMock.mockResolvedValue("customer");
+  mockCaller("customer");
 
   const result = await markCheckpointComplete("cp-1");
 
@@ -41,8 +46,7 @@ test("markCheckpointComplete returns Forbidden for a non-staff caller", async ()
 });
 
 test("markCheckpointComplete returns not-found when the checkpoint belongs to another staff member", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
-  getUserMock.mockResolvedValue({ data: { user: { id: "staff-1" } } });
+  mockCaller("staff");
   checkpointFindUniqueMock.mockResolvedValue({ id: "cp-1", staffId: "staff-2" });
 
   const result = await markCheckpointComplete("cp-1");
@@ -52,8 +56,7 @@ test("markCheckpointComplete returns not-found when the checkpoint belongs to an
 });
 
 test("markCheckpointComplete returns not-found when the checkpoint does not exist", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
-  getUserMock.mockResolvedValue({ data: { user: { id: "staff-1" } } });
+  mockCaller("staff");
   checkpointFindUniqueMock.mockResolvedValue(null);
 
   const result = await markCheckpointComplete("cp-missing");
@@ -62,8 +65,7 @@ test("markCheckpointComplete returns not-found when the checkpoint does not exis
 });
 
 test("markCheckpointComplete updates isCompleted when the caller owns the checkpoint", async () => {
-  getSessionRoleMock.mockResolvedValue("staff");
-  getUserMock.mockResolvedValue({ data: { user: { id: "staff-1" } } });
+  mockCaller("staff");
   checkpointFindUniqueMock.mockResolvedValue({ id: "cp-1", staffId: "staff-1" });
   checkpointUpdateMock.mockResolvedValue({ id: "cp-1" });
 

@@ -10,10 +10,15 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
 }));
 
-const getSessionRoleMock = vi.fn();
+const getSessionUserMock = vi.fn();
 vi.mock("@/lib/auth/roles", () => ({
-  getSessionRole: getSessionRoleMock,
+  getSessionUser: getSessionUserMock,
 }));
+
+const DEFAULT_CALLER = { id: "admin-1", email: "admin@travelpro.demo" };
+function mockCaller(role: "admin" | "staff" | "customer" | null, user = DEFAULT_CALLER) {
+  getSessionUserMock.mockResolvedValue(role ? { user, role } : null);
+}
 
 const bookingFindUniqueMock = vi.fn();
 const bookingUpdateMock = vi.fn();
@@ -35,14 +40,14 @@ afterEach(() => {
 });
 
 test("recordPayment is Forbidden for a non-admin caller", async () => {
-  getSessionRoleMock.mockResolvedValue("customer");
+  mockCaller("customer");
 
   expect(await recordPayment("b1", 500)).toEqual({ error: "Forbidden" });
   expect(paymentCreateMock).not.toHaveBeenCalled();
 });
 
 test("recordPayment creates a succeeded Payment and recomputes paymentStatus to Paid in Full", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   bookingFindUniqueMock.mockResolvedValue({ id: "b1", totalPrice: "500.00" });
   paymentAggregateMock.mockResolvedValue({ _sum: { amount: "500.00" } });
 
@@ -60,7 +65,7 @@ test("recordPayment creates a succeeded Payment and recomputes paymentStatus to 
 });
 
 test("recordPayment recomputes paymentStatus to Partially Paid when the running total is under totalPrice", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   bookingFindUniqueMock.mockResolvedValue({ id: "b1", totalPrice: "500.00" });
   paymentAggregateMock.mockResolvedValue({ _sum: { amount: "200.00" } });
 
@@ -73,7 +78,7 @@ test("recordPayment recomputes paymentStatus to Partially Paid when the running 
 });
 
 test("recordPayment rejects a zero or negative amount before touching the booking", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
 
   expect(await recordPayment("b1", 0)).toEqual({ error: "Enter a payment amount greater than $0." });
   expect(await recordPayment("b1", -50)).toEqual({ error: "Enter a payment amount greater than $0." });
@@ -82,14 +87,14 @@ test("recordPayment rejects a zero or negative amount before touching the bookin
 });
 
 test("recordPayment rejects a non-finite amount", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
 
   expect(await recordPayment("b1", NaN)).toEqual({ error: "Enter a payment amount greater than $0." });
   expect(paymentCreateMock).not.toHaveBeenCalled();
 });
 
 test("recordPayment errors when the booking doesn't exist", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   bookingFindUniqueMock.mockResolvedValue(null);
 
   const result = await recordPayment("missing", 500);
@@ -99,7 +104,7 @@ test("recordPayment errors when the booking doesn't exist", async () => {
 });
 
 test("recordPayment records an audit log entry on success", async () => {
-  getSessionRoleMock.mockResolvedValue("admin");
+  mockCaller("admin");
   bookingFindUniqueMock.mockResolvedValue({ id: "b1", totalPrice: "500.00" });
   paymentAggregateMock.mockResolvedValue({ _sum: { amount: "500.00" } });
 
